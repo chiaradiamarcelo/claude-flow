@@ -105,6 +105,12 @@ the eval suite (`evals/run_all.sh`).
     was dropped — measured against a plain review pass it added nothing and mis-certified a
     rule as covered — and so was the separate review phase, whose disposition step was
     wrong: an uncovered rule has to become a question to the user, not a labelled note.
+17. [The developer runs on Sonnet](findings/17-developer-on-sonnet.md)
+    — the developer carries out a test list the architect and test-designer already wrote.
+    Across two benchmark rounds, Sonnet cost **49% less per pipeline run (72% less on the
+    developer)** and matched Opus on every oracle once the spec named the requirement. The gap
+    Opus covered was in the spec. Measured on a TypeScript port of the pipeline; a
+    confirmation arm on this repo's benchmark is still to run.
 
 ## Conventions used across these notes
 

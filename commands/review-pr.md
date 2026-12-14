@@ -1,5 +1,5 @@
 ---
-description: Review a pull request in three parallel unbiased lanes - the native code-review skill on Opus at high effort for correctness, the project's convention reviewers over the PR's changed files, and a lean/remove pass over the comments the PR adds. Posts a summary comment on the PR by default; --fix fixes and pushes instead.
+description: Review a pull request in three parallel unbiased lanes - the native code-review skill on Opus at medium effort for correctness, keeping only realistic, noticeable bugs as must-fix, the project's convention reviewers over the PR's changed files, and a lean/remove pass over the comments the PR adds. Posts a summary comment on the PR by default; --fix fixes and pushes instead.
 argument-hint: <PR number, PR URL, or branch> [--fix] [--unattended] [--effort <low|medium|high|max>]
 allowed-tools: Bash, Agent, Read, Edit, Write, Grep, Glob, Skill
 ---
@@ -33,7 +33,7 @@ Flags:
 - `--fix` — instead of posting the summary comment, fix what must be fixed on
   the PR branch, commit and push (Step 5b). Use it on your own PR. Fixing is
   never implied — only this flag triggers it.
-- `--effort <level>` — override the review effort. **Default: `high`.**
+- `--effort <level>` — override the correctness lane's effort. **Default: `medium`.**
 - `--unattended` — nobody is watching the session (a routine or a scripted
   review started it), so the command never asks the user anything and never
   waits for input. Each place below that would stop and ask says what to do
@@ -107,7 +107,21 @@ Ground rules:
 - <ticket line: "Context: ticket <ID> — fetch it yourself if you need the
   intent." Omit this line entirely if the PR references no ticket.>
 
-Return the findings verbatim, most severe first, plus a one-line verdict.
+Then triage every surviving finding by realism. Ask of each: is this
+realistic? Rate it REALISTIC only when both hold:
+- it is likely: ordinary production inputs, load and timing reach it — not a
+  rare race, an exotic input, or a failure that needs several unlikely things
+  at once;
+- its impact is noticeable: a user or operator would see it — a wrong result,
+  lost or corrupted data, an outage, a security exposure, a broken deploy.
+Everything else is NOT REALISTIC: rare, theoretical, or harmless when it does
+happen. Say in one line, for each NOT REALISTIC finding, which test it fails
+(how rare, or why the impact would go unnoticed). When unsure, judge it by the
+code paths and callers you can read, not by what could happen in principle.
+
+Return two lists, most severe first: REALISTIC findings verbatim, then NOT
+REALISTIC findings, each with its one-line reason. End with a one-line verdict
+that counts only the REALISTIC findings.
 """
 )
 ```
@@ -117,6 +131,8 @@ Notes on the parameters, so they are not "cleaned up" later:
 - `model="opus"` is deliberate — the default subagent model is weaker at
   spotting cross-file correctness bugs, which is most of what this command is
   for.
+- `medium` effort plus the realism triage is deliberate: a fix must be worth the
+  complexity it adds. `--effort high` is there for PRs that warrant a deeper hunt.
 - `subagent_type="general-purpose"` is what gives the reviewer the full toolset
   the `code-review` skill needs (Bash for `gh`, Read, Grep, ReportFindings).
   The project's `type: reviewer` agents are convention checkers with a narrow
@@ -205,7 +221,9 @@ shown to them. Print, in this order:
 <changedFiles> files, +<additions>/-<deletions> · effort: <effort> · lanes: correctness + conventions + comments
 
 ### Correctness (fresh Opus agent, code-review skill)
-<each finding: severity, file:line, one-sentence defect, failure scenario>
+<each REALISTIC finding: severity, file:line, one-sentence defect, failure scenario>
+<then "Not realistic:" and each NOT REALISTIC finding: file:line, one-sentence
+defect, one-line reason>
 
 ### Conventions (run-reviewers)
 <VIOLATIONS / WARNINGS / SUGGESTIONS, each prefixed with the reviewer name>
@@ -230,7 +248,8 @@ Never approve or merge the PR — this command reviews, the user decides.
 Always runs: Step 5a by default, Step 5b with `--fix`. Both act on the same
 **must-fix set**:
 
-- every correctness finding;
+- every correctness finding the lane rated **REALISTIC** — its NOT REALISTIC
+  findings are dropped suggestions, not must-fix;
 - every convention **VIOLATION** and **WARNING**;
 - the convention **SUGGESTIONS** you judge worth fixing — say which you kept
   and, in one line each, why you dropped the rest;
@@ -266,9 +285,10 @@ Shape it like this:
 - `### Questions for the author` — only with `--unattended`, and only when a
   finding reverses intent: one short question per finding, with `file:line`
   and the options. Questions do not block the verdict.
-- Dropped suggestions with a one-line reason each, and findings on older code
-  the PR only touches, in a final `<details>` block marked out of scope. Omit
-  the block when both are empty.
+- Dropped suggestions with a one-line reason each — the NOT REALISTIC
+  correctness findings among them, each with the lane's reason — and findings
+  on older code the PR only touches, in a final `<details>` block marked out
+  of scope. Omit the block when all are empty.
 
 Before posting, check the PR's author with
 `gh pr view <N> --json author --jq .author.login` against `gh api user --jq .login`.
@@ -281,6 +301,12 @@ If it is your own PR, stop and ask whether `--fix` was meant instead.
    `git fetch origin <headRefName> && git worktree add --detach <scratchpad>/pr-<N> origin/<headRefName>`.
    Detached, because the branch is often already checked out in another
    worktree and `git worktree add <branch>` refuses it. Work only inside it.
+   Warm it before step 2, from inside it:
+   `echo '{}' | bash ${CLAUDE_PLUGIN_ROOT}/hooks/on-enter-worktree.sh`, then
+   wait until `.claude/.warm-deps.lock` is gone, and go on only if
+   `.claude/warm-deps.status` reads `ok` (a Gradle project has nothing to warm
+   and reads `ok` at once). The fix agents
+   run tests and lint, and no hook warms a worktree made this way.
 2. Fix every item in the must-fix set, delegating by module: spawn one
    `general-purpose` agent per module (Gradle module, package, app) that has
    items, in the same message, all working in that one worktree. Give each its
@@ -298,5 +324,5 @@ If it is your own PR, stop and ask whether `--fix` was meant instead.
    a test count, a reverted change — update the description
    (`gh pr edit <N> --body-file <file>`) so it matches the pushed code,
    including its test plan if it has one.
-6. Report what was fixed, which suggestions were dropped and why, and the
-   pushed commit SHA. Remove the worktree.
+6. Report what was fixed, which suggestions were dropped and why (the NOT
+   REALISTIC correctness findings among them), and the pushed commit SHA. Remove the worktree.
