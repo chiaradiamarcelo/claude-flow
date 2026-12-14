@@ -37,14 +37,17 @@ you don't edit the project's build files. Scope `targetClasses` to the `domain.*
 packages in range and `targetTests` to their unit tests. Toolchain caveats — carried from finding
 14 so you don't rediscover them:
 
-- `gradle-pitest-plugin` **≥ 1.19** for Gradle 9.
-- Pin PIT's forked JVM to a **plain Temurin JDK** — Android Studio's JBR crashes PIT's coverage
-  minion (`Minion exited abnormally / UNKNOWN_ERROR`).
+- `gradle-pitest-plugin` **≥ 1.19** for Gradle 9 (published to the Gradle Plugin Portal, not Maven
+  Central).
+- Set **`addJUnitPlatformLauncher.set(false)`**. The plugin otherwise adds its own
+  `junit-platform-launcher` (1.10), which mismatches a JUnit 6 engine and fails discovery with
+  `OutputDirectoryCreator not available`. With it off, PIT ≥ 1.22 with pitest-junit5-plugin 1.2.3
+  runs a Spring Boot 4 / JUnit 6 project's own tests directly, `@SpringBootTest` included — no
+  sidecar build needed. The `Minion exited abnormally` crash once blamed on Android Studio's JBR
+  was this same mismatch; the JBR runs PIT fine once the launcher is left alone.
 - Compile to **Java-21 bytecode** — PIT's bundled ASM can't read Java 24/25 class files.
-- **Spring Boot 4 / JUnit Platform 6**: the pitest-junit5 plugin can't drive JUnit 6 → run PIT
-  over a **pure-Kotlin sidecar** holding just the framework-free sources + their JUnit-5 unit
-  tests. (The finding-12/13 archive tag `experiment/batch-vs-strict-tdd` has a working
-  `oracle/run-oracle.sh` + `pit-sidecar/` to copy from.)
+
+`skills/mutation-check/scripts/pit-run.py` writes a working init script with these settings.
 
 Output: `build/reports/pitest/mutations.xml`.
 

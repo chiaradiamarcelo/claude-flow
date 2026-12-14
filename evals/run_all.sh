@@ -22,7 +22,7 @@ cd "$ROOT"
 AGENT_TOOLS=(--allowedTools Read Glob Grep Skill)
 # Every live dispatch loads THIS checkout as the plugin (--plugin-dir) and names its
 # agents in full: a bare name can reach a personal agent of the same name instead.
-REVIEWERS="api-reviewer arch-reviewer refactor-advisor test-reviewer ui-test-reviewer android-ui-test-reviewer"
+REVIEWERS="api-reviewer arch-reviewer refactor-advisor test-reviewer test-redundancy-reviewer ui-test-reviewer android-ui-test-reviewer"
 OPTIN=" developer pipeline orchestration "   # heavy/paid — run only when named
 fail=0
 do_agents=1; do_commands=1

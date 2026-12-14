@@ -184,6 +184,7 @@ Bundled reviewers (triggers in agent frontmatter, mirrored in `/run-reviewers` S
 | Reviewer | Default triggers | Checks |
 |---|---|---|
 | `test-reviewer` | `**/src/test/**`, `**/*Test.*`, `**/*IT.*`, `**/*AT.*` | GWT structure, naming, fakes vs mocks, redundant assertions, test logic, coverage strategy |
+| `test-redundancy-reviewer` | `**/src/test/**`, `**/*Test.*`, `**/*IT.*`, `**/*AT.*` | Solitary tests that duplicate a sociable test class, tests that fail for the same reason, changed lines no test catches — static, then a PIT mutation check |
 | `arch-reviewer` | `**/src/main/**` | Layer dependencies, domain purity, Clean Architecture patterns |
 | `refactor-advisor` | `**/src/main/**` | Primitive obsession, misplaced logic, intent-revealing methods, naming, mapper cleanliness |
 | `api-reviewer` | `**/api/**`, `**/controller/**`, `**/dto/**` | HTTP conventions, thin controllers, REST URLs, response modeling |
@@ -324,6 +325,7 @@ Available templates:
 | [agents/developer](agents/developer.md) | Implements the plan (batch-red-per-class, batch-red-verified; invokes `clean-architecture`, `testing`) |
 | **Agents — reviewers** | |
 | [agents/test-reviewer](agents/test-reviewer.md) | Reviews test quality (GWT, naming, fakes, assertions, coverage strategy) |
+| [agents/test-redundancy-reviewer](agents/test-redundancy-reviewer.md) | Reviews whether each test earns its place: solitary duplicates, same-reason tests, untested changed lines (invokes `testing`, `mutation-check`) |
 | [agents/arch-reviewer](agents/arch-reviewer.md) | Reviews Clean Architecture structural compliance |
 | [agents/refactor-advisor](agents/refactor-advisor.md) | Suggests code quality improvements (invokes `clean-architecture` skill) |
 | [agents/api-reviewer](agents/api-reviewer.md) | Reviews API layer (HTTP conventions, thin controllers, REST URLs, response modeling) |
@@ -335,6 +337,7 @@ Available templates:
 | [skills/cqrs/](skills/cqrs/SKILL.md) | When to split write side (Repository + UseCase) from read side (Query); port naming, read-model shape |
 | [skills/api-conventions/](skills/api-conventions/SKILL.md) | HTTP/REST boundary rules — controller shape, URL design, request/response modeling, status codes, validation ownership |
 | [skills/testing/](skills/testing/SKILL.md) | Test structure, naming, fakes, coverage strategy, and the FLFI·TPP·Contradiction + mutation-question test-design procedure |
+| [skills/mutation-check/](skills/mutation-check/SKILL.md) | Per-test kill matrix for a finished change: PIT through a Gradle init script plus hand-written source mutants, merged; reports redundant tests, untested lines and tests that guard nothing |
 | [skills/ui-testing/](skills/ui-testing/SKILL.md) | React component/hook test conventions (naming, query priority, render, mocking) |
 | [skills/android-testing/](skills/android-testing/SKILL.md) | General Android test conventions (JVM vs instrumented source set, Robolectric caveats) |
 | [skills/android-ui-testing/](skills/android-ui-testing/SKILL.md) | Compose UI test conventions (robot pattern, test tags, Voyager patterns, Robolectric limits) |

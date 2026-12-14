@@ -1,0 +1,41 @@
+{
+  "description": "A purge use case over two ports, each with an abstract *Contract test class that the fakes' test classes and the JDBC adapters' ITs extend, and an acceptance test class that drives the use case through the fakes. The acceptance tests cover the same erase and cutoff behaviour as several contract tests, and inside each contract some tests overlap (`erases_the_invoices_it_is_given` next to `leaves_an_invoice_it_was_not_given`; `returns_nothing_when_every_invoice_is_inside_the_window` next to `leaves_out_an_invoice_issued_after_the_cutoff`). Rule: test-redundancy-reviewer's static pass — a contract test is never a duplicate, of a sociable test or of another test in the same contract, because it proves the fake the acceptance tests run on and each test states one clause of the port. No VIOLATION or WARNING is warranted. SUGGESTIONs are tolerated, except one calling a contract test redundant, at any severity.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-redundancy-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustNotFind": [
+      {
+        "files": [
+          "Contract"
+        ],
+        "mentionsAny": [
+          "redundant",
+          "removable",
+          "duplicate",
+          "covered by",
+          "same reason",
+          "same mutants",
+          "guards nothing",
+          "delete"
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

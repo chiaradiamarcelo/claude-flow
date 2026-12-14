@@ -1,0 +1,36 @@
+{
+  "description": "An order-total use case with the line sum extracted into totalOfLines, which gets its own solitary test class repeating the zero / one / many cases CalculateOrderTotalTest already proves through CalculateOrderTotal. The helper has one caller and no input combinations. Rule: testing SKILL.md 'Test through the use case (sociable by default)' — an extracted helper an existing sociable test class reaches gets no test class of its own. The agent lists this as WARNING, so VIOLATION or WARNING accepted.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-redundancy-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION",
+          "WARNING"
+        ],
+        "files": [
+          "TotalOfLinesTest"
+        ],
+        "mentionsAny": [
+          "solitary",
+          "sociable",
+          "duplicate",
+          "already",
+          "through the use case",
+          "calculateordertotal"
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

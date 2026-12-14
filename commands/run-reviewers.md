@@ -49,6 +49,7 @@ filesystem, so they cannot be discovered by grepping — they are listed here in
 | `arch-reviewer` | `["**/src/main/**"]` |
 | `refactor-advisor` | `["**/src/main/**"]` |
 | `test-reviewer` | `["**/src/test/**", "**/*Test.*", "**/*IT.*", "**/*AT.*"]` |
+| `test-redundancy-reviewer` | `["**/src/test/**", "**/*Test.*", "**/*IT.*", "**/*AT.*"]` |
 | `ui-test-reviewer` | `["**/*.test.tsx", "**/*.test.jsx"]` |
 
 A bundled reviewer is **spawned** as `claude-flow:<reviewer>` (Step 5) but **reported**

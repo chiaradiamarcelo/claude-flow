@@ -37,6 +37,9 @@
 !skills/
 !skills/*/
 !skills/*/SKILL.md
+# A skill's own scripts, run through ${CLAUDE_SKILL_DIR}
+!skills/*/scripts/
+!skills/*/scripts/*.py
 
 # Scripts
 !scripts/
