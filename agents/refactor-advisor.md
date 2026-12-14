@@ -128,6 +128,18 @@ Five things are yours alone:
   module-local data bags, anemic-model applies to domain entities exported across layers.
   Same fix shape, different blast radius.
 
+### Interfaces — the caller must not need to know the internals
+
+- **The heuristic: if using a function correctly forces you to look inside it, it has to be
+  redesigned.** For every function the change adds or calls: did writing the call need
+  knowledge the signature doesn't state (an alias, key format, column name, call order, cast
+  shape), and would the call still compile but be wrong if the body changed? Both yes →
+  *Caller must know the internals* catalog entry.
+- **Your own advice must pass the same test.** For duplication, recommend extracting the
+  shared *result*, never the shared *mechanism* (a query fragment, key format or base shape
+  that callers finish). Before recommending a move to another package or module, check that it
+  doesn't import back from the source; if it does, recommend a new leaf package.
+
 ## Output — machine-first JSON (your entire response)
 
 Your **entire output is a single JSON object** — no prose before or after, no
@@ -159,6 +171,7 @@ Field rules:
   - Duplicated validation or inconsistent error mapping across layers.
   - Hard-coded business-policy constant that should be configurable.
   - Invalid domain state constructible from outside (missing invariant).
+  - Caller must know the internals (correct use depends on what the signature doesn't state).
 
   `SUGGESTION` — a **concrete refinement** / nice-to-have (name the catalog
   entry in the `message` when one matches):

@@ -1,0 +1,24 @@
+{
+  "description": "Not about SQL: renderPriceTable keys its Map by a \"region:tier\" string it composes internally, and QuoteRender rebuilds that string to look prices up. Change the separator and every quote silently costs 0. The caller must know the internals (catalog: caller-must-know-the-internals), so the agent lists a WARNING.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "refactor-advisor"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "severities": {
+      "VIOLATION": { "max": 1 }
+    },
+    "mustFind": [
+      {
+        "severity": ["WARNING", "VIOLATION"],
+        "files": ["PriceTable.kt", "QuoteRender.kt"],
+        "mentionsAny": ["internals", "key format", "region:tier", "rebuild", "leaky", "string key"]
+      }
+    ]
+  }
+}
