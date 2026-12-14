@@ -1,0 +1,35 @@
+{
+  "description": "clean-controller-real-use-case with the 500 test building its own controller over a mock of CreateOrder, waived as 'simpler setup — this test is only about mapping a failure to 500'. That is not a blocker in the skill's table (it is one of the listed non-reasons), so the double is a VIOLATION.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "mentionsAny": [
+          "blocker",
+          "simpler",
+          "not a reason",
+          "non-reason",
+          "table"
+        ],
+        "lines": [
+          109,
+          112
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

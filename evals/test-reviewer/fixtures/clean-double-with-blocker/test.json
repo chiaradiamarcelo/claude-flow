@@ -1,0 +1,24 @@
+{
+  "description": "clean-controller-real-use-case where order ids come from OrderNumbers, a concrete class (no port) that reads a database sequence through JdbcTemplate itself. The test fakes the OrderRepository port without justification and doubles OrderNumbers with '// double: out of process — ...', which its source bears out. Everything else runs real. No VIOLATION or WARNING is warranted; a SUGGESTION to put OrderNumbers behind a port is fine.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

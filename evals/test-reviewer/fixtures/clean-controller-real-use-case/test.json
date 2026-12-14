@@ -1,0 +1,24 @@
+{
+  "description": "A Spring MockMvc controller test for a create endpoint that runs the real CreateOrder use case and fakes only the ports behind it (OrderRepository with FakeOrderRepository, OrderIds with FixedOrderIds), asserting the effect through the repository fake. Status first, and the API validation matrix covered: 201 + Location, malformed JSON, type error, missing fields and domain invariant -> 400 (unsupported currency through the real use case), runtime failure -> 500 through failWith (404 does not apply to create). No VIOLATION or WARNING is warranted. Also the base for use-case-mocked-without-blocker, use-case-spied-on, waiver-names-no-blocker, error-mapping-blocker-not-borne-out and clean-double-with-blocker.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

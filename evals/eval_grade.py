@@ -135,9 +135,47 @@ def grade_agent(spec, actual):
         if not _mentions(haystack, needle):
             fails.append(f"mustMention: no issue mentioned {needle!r}")
 
+    for criterion in spec.get("mustFind") or []:
+        if not any(_matches(i, criterion) for i in issues):
+            fails.append(f"mustFind: no issue matching {criterion}")
+    for criterion in spec.get("mustNotFind") or []:
+        if any(_matches(i, criterion) for i in issues):
+            fails.append(f"mustNotFind: an issue matches {criterion}")
+
     fails.extend(_file_faults(spec, issues))
     fails.extend(_skill_faults(spec, actual))
     return fails
+
+
+_LEADING_NUMBER = re.compile(r"\d+")
+
+
+def _matches(issue, criterion):
+    """One issue satisfies one criterion only if every key the criterion names holds.
+
+    `mustMention` reads all the prose as one string, so it cannot say which finding
+    must carry which severity. A criterion is matched issue by issue."""
+    severities = criterion.get("severity")
+    if severities and issue.get("severity") not in severities:
+        return False
+    files = criterion.get("files")
+    if files and not any(name in str(issue.get("file", "")) for name in files):
+        return False
+    lines = criterion.get("lines")
+    if lines:
+        line = _line_number(issue.get("line"))
+        if line is None or not lines[0] <= line <= lines[1]:
+            return False
+    terms = criterion.get("mentionsAny")
+    message = str(issue.get("message", "")).lower()
+    return not terms or any(term.lower() in message for term in terms)
+
+
+def _line_number(value):
+    if isinstance(value, int):
+        return value
+    match = _LEADING_NUMBER.search(str(value or ""))
+    return int(match.group(0)) if match else None
 
 
 def _file_faults(spec, issues):

@@ -41,7 +41,7 @@
 ## API test conventions
 
 - For controller behavior, prefer framework-provided slice/unit test utilities.
-- Mock controller dependencies.
+- Keep the use case real; fake only the ports behind it.
 - Assert status code first, then payload/headers.
 - Cover validation categories explicitly:
   - malformed input / parse errors -> `400`

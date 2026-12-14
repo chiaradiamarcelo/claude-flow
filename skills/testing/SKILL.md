@@ -259,7 +259,7 @@ It's a heuristic, not a law: when a row could be made green by more than one cha
 2. Name the contradiction: what does the code-so-far assume that this row falsifies?
 3. Derive the **smallest seed** that creates that contradiction. Delete every row/field/value that doesn't change *which* contradiction is caught. Minimality is **relative to the contradiction**, not an absolute "few rows" (see *Asymmetric data* above — the seed must diverge from what a mutant would produce).
 4. Tag the TPP transformation it forces; keep the list ordered simplest-first.
-5. **Redundancy gate:** does an earlier row already fail under this row's contradiction? If yes, **drop it** — don't keep it "for documentation." A vacuous row is removed, not annotated.
+5. **Redundancy gate:** does an earlier row already fail under this row's contradiction? If yes, **drop it** — don't keep it "for documentation." A vacuous row is removed, not annotated. The gate spans **every level and the tests already in the repo**, not just the list being written: find the existing suites that reach the same code, and if one of their tests already fails under this contradiction, drop the row. When the same contradiction appears at two levels, keep the sociable row — the port's contract test is the one exception, because it proves the fake rather than the rule.
 
 **Isolate mechanisms.** If a behaviour doesn't depend on a mechanism (chunking, batching, caching, pagination), set that mechanism's knob to its trivial value and keep its data out of the row — then give the mechanism its **own** explicit row with the knob made visible. Never contort a behaviour test into also exercising chunking; that entanglement is the classic over-seeding smell.
 
@@ -352,16 +352,79 @@ Rules the builder must satisfy:
 Before adding tests that use slow or non-deterministic dependencies (e.g., reading from disk, setting up environment variables, spinning up containers, performing HTTP requests, or hitting the network), ensure you have exhausted more efficient testing options.
 
 Nearly everything can be verified in a fast, economical way through:
-- **Unit Tests**: For domain logic when combinatorial complexity makes testing through the use case impractical. Otherwise, prefer testing domain logic through the use case.
+- **Sociable tests (the default)**: drive behaviour through the use case (see below), with real collaborators and fakes only at process boundaries.
+- **Solitary unit tests**: a class tested directly rather than through the use case that calls it. Only for logic whose cases would multiply through the use case (see the exception below). Being solitary licenses no extra doubles: every double in it still names a blocker (see "What may be doubled").
 - **Narrow Integration Tests**: Specifically for adapters (Controllers, Repositories) to verify the contract between your code and the immediate framework/infrastructure boundary.
 
 This layered approach ensures the system is thoroughly tested while keeping the feedback loop fast.
+
+## Test through the use case (sociable by default)
+
+**Default**: test behaviour through the use case (the public API). Run every collaborator behind it for real and fake only what crosses a process boundary (database, network, file system, queue, clock). Test domain logic — including validation, invariants, and edge cases — through the use case, not through isolated domain entity tests. Domain entity tests are the **exception**, not the norm.
+
+**An extracted helper gets no test file of its own.** When a refactor pulls logic out into a class that an existing sociable suite already reaches, add the cases to that suite. A solitary suite for the helper re-tests what the sociable suite proves, and it pins the seam: inline the helper again, or move it, and its tests go red with no behaviour change — the kind of red an agent "fixes" by editing the test.
+
+**The exception is combinatorial, not additive.** A solitary test is justified when covering the logic through the use case would *multiply* setups — every input combination of the helper times every path to it — not merely add a few more tests to an existing suite. A helper with two callers and no caller-dependent branching does not qualify: each of its rules needs proving once, through either caller. A value object or calculator with enough variants that every combination through the use case would need excessive setup is the typical case: extract it into a focused class and test that class directly. State the justification in one line wherever the solitary suite is planned.
+
+**When you extract, extract with a public surface — not by widening visibility.** If a piece of logic warrants its own tests, it warrants its own public API in its own context. Do **not** make an existing internal helper `internal`/`package-private` just to reach it from tests. Move it into a new class whose public API is the thing you want to test.
+
+**Tests of the extracted class stay behavior-oriented.** Even though the extraction was structural, the tests of the extracted class must describe behavior from the perspective of its direct client — not implementation steps. `computes_the_score_when_all_criteria_pass` is a behavior; `iterates_over_criteria_list_in_order` is an implementation detail. If you can only describe what the extracted class does by narrating its steps, it wasn't ready to be extracted.
+
+Do not widen visibility only for tests.
+
+**Do not add production API surface that only tests consume.** A return value, parameter, or method that exists solely so a test can assert on it — while production ignores it — is test-induced design damage. Drop it and assert the observable outcome instead: read the state back through the public interface. Example: a repository `update`/`markRefreshed` the caller invokes fire-and-forget should return nothing, not an affected-row count that exists only for `assert(count == 1)`; assert the row's new state via a read method (`findById(...)`). The count is an implementation artifact; the persisted state is the behavior.
+
+**Equality**: domain entities with identity must always have equality tested in a dedicated test (e.g., `BankAccountTest`). This is an exception to the "test through the use case" rule — other assertions across the test suite (e.g., `assertThat(repo.findById(id)).isEqualTo(expectedEntity)`) silently depend on equality working correctly. Always test: same identity = equal, different identity = not equal.
+
+## What may be doubled
+
+A collaborator we wrote stays real. A double stands in for one only when the
+collaborator matches a blocker. The blocker is a property of the collaborator,
+never of the test, and no kind of test (solitary, controller, unit) is exempt.
+
+| Blocker | Holds when | Prefer, before doubling |
+|---|---|---|
+| **Out of process** | It opens something beyond this process: database, HTTP, queue, file, socket, subprocess | Fake the port, not the class that calls it |
+| **Ambient state** | It reads what cannot be passed in: clock, random/UUID, environment, hostname | Inject a value or a port (`Clock`, an id generator) |
+| **Prohibitive cost** | Running it for real makes the test too slow: a production-strength hash, a retry backoff | Make the cost a parameter so the real code still runs |
+| **Error mapping** | A controller test needs the use case to throw an error that is reachable in production but that no boundary fake can produce at a sane cost (a race, a failure deep inside a library) | Produce it through a boundary fake: an empty repository for `404`, a throwing fake for `500` |
+
+A port in `application/port/` is out of process by construction: faking it needs no
+justification. Doubling anything else we wrote — a use case, a domain service, a
+concrete class — names its blocker in a comment at the double:
+
+```kotlin
+// double: error mapping — the lock timeout only happens under concurrent writers
+val refreshUrl = mock<RefreshUrl> { on { execute(any()) } doThrow LockTimeout() }
+```
+
+**These are not blockers:**
+
+- "This test isn't about that collaborator" / "I only want this branch".
+- "The setup is easier" / "the double was quicker to write".
+- "The collaborator has its own tests".
+- "It is injected" or "it is an interface". A name ending in `Service`, `Client`,
+  `Gateway` or `Repository` says nothing about which side of a boundary it sits on.
+- An error path the public interface cannot reach. That is dead handling or a seam in
+  the wrong place: remove the handling, or move the seam.
+
+**Never patch our own code.** A spy on a class we wrote (`spy(...)`, `spyk(...)`,
+`@SpyBean`), or a static/object/constructor mock of it (`mockkObject`, `mockkStatic`,
+`mockkConstructor`, `mockStatic`), replaces it without a seam, so it couples the test
+to the callee's name and location. Where a blocker really applies, extract the
+boundary and inject it. UI tests follow the `ui-testing` skill's mocking patterns
+instead.
+
+**Double at the real boundary.** A class that holds a thin, barely used HTTP client or
+`JdbcTemplate` field is not out of process because of it. Fake the port it calls, not
+the class.
 
 ## Fakes over mocks (default)
 
 - **Mandatory fakes for external dependencies**: You MUST use hand-written fakes for infrastructure ports (repositories, external APIs) to ensure deterministic and fast tests.
 - **No Use Case Interfaces**: Use Cases should be concrete classes. Using an interface for a Use Case is a violation.
-- **Mocking Use Cases in API tests**: Using a mocking library to mock the Use Case in an API controller (slice / narrow integration) test is acceptable and standard.
+- **Never fake Use Cases in behavioural tests**: acceptance tests, scenario tests and use case tests run the real use case.
+- **API controller tests run the real use case** too, with the ports behind it faked. Doubling the use case is the error-mapping blocker only (see "What may be doubled").
 - **Every implementation satisfies the contract**: the fake and the real adapter are equals — each independently passes the same contract suite, which specifies the behavior the consumer depends on. The fake isn't "made to mirror the real"; both conform to the contract.
 - Fakes must implement the same port interface as production adapters.
 - **Every test starts from a clean slate — always in the before-each hook, never in the after-each / after-all hooks.**
@@ -386,22 +449,26 @@ class FakeGuestRepository(initialGuests: List<Guest>) : GuestRepository {
 
 For controllers, use this baseline:
 
-- Narrow integration / slice test setup targeting only the controller under test (e.g., Spring's `@WebMvcTest`, NestJS testing module, FastAPI `TestClient`).
-- Injected test HTTP client.
-- Mocked use case dependency (mocking the use case here is acceptable).
+- Narrow integration / slice test setup targeting only the controller under test (e.g., Spring's `MockMvc` — `standaloneSetup` or `@WebMvcTest`).
+- The real use case, with the ports behind it faked; build fresh fakes and the use case in the before-each hook and seed the fakes in each test.
 - Request via the test client.
 - Assert HTTP status first, then payload/headers when needed.
-- Verify delegation to the mocked use case/dependency.
+- Assert the effect through the fakes (what was saved, what was sent), not a call to the use case.
+- Produce `404` and `500` through the fakes (nothing seeded, `failWith(...)`); double the use case only under the error-mapping blocker.
 - For create endpoints, check `Location` header behavior when applicable.
 
 Success path example:
 
 ```kotlin
+@BeforeEach
+fun setUp() {
+    orders = FakeOrderRepository()
+    client = TestHttpClient(OrdersController(ListOrders(orders)))
+}
+
 @Test
 fun returns_200_when_single_order() {
-    whenever(useCase.allOrders()).thenReturn(listOf(
-        Order("id_1", LocalDate.of(2024, 1, 15), 99.99, "USD", SALE)
-    ))
+    orders.save(anOrder(id = "id_1", date = LocalDate.of(2024, 1, 15), amount = 99.99))
 
     val response = client.get("/orders")
 
@@ -420,7 +487,7 @@ fun returns_400_when_missing_required_field() {
     val response = client.post("/orders", body = mapOf("amount" to 99.99))
 
     assertThat(response.status).isEqualTo(400)
-    verifyNoInteractions(useCase)
+    assertThat(orders.all()).isEmpty()
 }
 ```
 
@@ -495,22 +562,6 @@ fun excludes_inactive_accounts() {
 }
 ```
 
-## Public API & Logical Extraction
-
-**Default**: the use case test is the primary entry point for verifying behavior. Test domain logic — including validation, invariants, and edge cases — through the use case, not through isolated domain entity tests. Domain entity tests are the **exception**, not the norm.
-
-Do not widen visibility only for tests.
-
-**Do not add production API surface that only tests consume.** A return value, parameter, or method that exists solely so a test can assert on it — while production ignores it — is test-induced design damage. Drop it and assert the observable outcome instead: read the state back through the public interface. Example: a repository `update`/`markRefreshed` the caller invokes fire-and-forget should return nothing, not an affected-row count that exists only for `assert(count == 1)`; assert the row's new state via a read method (`findById(...)`). The count is an implementation artifact; the persisted state is the behavior.
-
-**Exception**: when a domain class (e.g. a value object or calculator) has enough variants that testing all combinations through the use case would require excessive boilerplate, extract it into a focused class and test that class directly. This must be justified by combinatorial complexity, not convenience.
-
-**When you extract, extract with a public surface — not by widening visibility.** If a piece of logic warrants its own tests, it warrants its own public API in its own context. Do **not** make an existing internal helper `internal`/`package-private` just to reach it from tests. Move it into a new class/module whose public API is the thing you want to test.
-
-**Tests of the extracted class stay behavior-oriented.** Even though the extraction was structural, the tests of the extracted class must describe behavior from the perspective of its direct client — not implementation steps. `computes_the_score_when_all_criteria_pass` is a behavior; `iterates_over_criteria_list_in_order` is an implementation detail. If you can only describe what the extracted class does by narrating its steps, it wasn't ready to be extracted.
-
-**Equality**: domain entities with identity must always have equality tested in a dedicated test (e.g., `BankAccountTest`). This is an exception to the "test through the use case" rule — other assertions across the test suite (e.g., `assertThat(repo.findById(id)).isEqualTo(expectedEntity)`) silently depend on equality working correctly. Always test: same identity = equal, different identity = not equal.
-
 ## Test adapters through their public interface
 
 - **Adapters must be tested through the port they implement**, not by testing each internal collaborator independently. If an adapter composes an HTTP client, a JSON parser, a file writer, and a validator, test the adapter as a whole through its port contract.
@@ -518,7 +569,7 @@ Do not widen visibility only for tests.
 - **Assert on observable outcomes, not internal state.** When testing that an operation preserved or changed data, assert through the public interface (e.g., `repository.festivals()` returns the same list) — not by peeking at internal storage (e.g., `localStorage.read()` returns the same JSON). Internal storage is an implementation detail that could change without affecting behavior.
 - **Prefer behavioral consequence over collaborator state.** When a test injects a collaborator (e.g., a metadata store, a version store), prefer asserting on the behavioral consequence rather than the collaborator's internal state. For example, instead of `assertEquals(PAST_INTERVAL, metadataStore.lastCheckedAt())` to prove "timestamp wasn't saved on failure," test that an immediate retry succeeds — that's the actual consequence the user cares about.
 - **Extract and test independently only for combinatorial explosion.** When testing through the public interface would require an impractical number of test cases to cover all combinations, extract the complex internal logic into its own class with its own tests. But that class stays at non-public visibility (Kotlin `internal`, Java package-private, TypeScript module-private) — it is not promoted to a domain port.
-- **Rare exception: injecting fakes for error paths that are impossible to trigger through the public interface** (e.g., simulating a disk-full error, a corrupted file handle, or an OOM crash). These cases are rare and must be explicitly justified.
+- **Failures that happen at the boundary are produced at the boundary.** A disk-full error or a corrupted file handle is out of process: inject a fake for the file port and make it fail. Do not double the adapter's own collaborators to reach it.
 
 ## What to test
 
