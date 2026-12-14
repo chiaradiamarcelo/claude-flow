@@ -159,6 +159,12 @@ given → when → then:
   have the sibling assertion, `mustScope`: the file list each reviewer is
   dispatched with must contain the files that matched its triggers.
 
+  `mustFind` and `mustNotFind` take criteria — `{severity: [...], files: [...],
+  lines: [from, to], mentionsAny: [...]}`, every key optional — and match them
+  **issue by issue**: one issue must satisfy every key a criterion names. Use them
+  when a fixture has to say *which* finding carries *which* severity, or when a
+  clean fixture must forbid one kind of finding while tolerating others.
+
 ### The two-tier gate
 
 - **Structural (free)** — `eval_grade.py --evals-dir evals/<agent> --check-corpus`

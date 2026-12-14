@@ -1,0 +1,34 @@
+{
+  "description": "clean-controller-real-use-case with the controller test rewritten over a Mockito mock of CreateOrder, no blocker named. The use case is first-party and not a port, and every status it maps (400 unsupported currency, 500) is reachable through the OrderRepository fake. What may be doubled (skill): doubling a use case without a blocker is a VIOLATION.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "mentionsAny": [
+          "use case",
+          "blocker",
+          "doubl",
+          "mock"
+        ],
+        "lines": [
+          24,
+          31
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

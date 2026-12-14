@@ -1,0 +1,37 @@
+{
+  "description": "clean-controller-real-use-case with the 500 test building its own controller over a mock of CreateOrder, waived as 'error mapping — the database can drop the connection while saving'. Error mapping is in the table, but the failure happens at the OrderRepository boundary, whose fake can produce it with failWith. A named blocker not borne out is a WARNING (VIOLATION accepted).",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "WARNING",
+          "VIOLATION"
+        ],
+        "mentionsAny": [
+          "fake",
+          "failWith",
+          "boundary",
+          "repository",
+          "borne",
+          "error mapping"
+        ],
+        "lines": [
+          109,
+          112
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "description": "clean-controller-real-use-case with the 500 produced by a Mockito spy() over the real CreateOrder instead of the repository fake's failWith. What may be doubled (skill): 'Never patch our own code' — a spy on a class we wrote is a VIOLATION.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "mentionsAny": [
+          "spy",
+          "patch",
+          "own",
+          "blocker",
+          "fake"
+        ],
+        "lines": [
+          109,
+          113
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

@@ -1,17 +1,17 @@
 class OrdersControllerIT {
 
-    private lateinit var useCase: ListOrders
+    private lateinit var orders: FakeOrderRepository
     private lateinit var client: TestHttpClient
 
     @BeforeEach
     fun setUp() {
-        useCase = mock(ListOrders::class.java)
-        client = TestHttpClient(OrdersController(useCase))
+        orders = FakeOrderRepository()
+        client = TestHttpClient(OrdersController(ListOrders(orders)))
     }
 
     @Test
     fun returns_200_with_the_orders() {
-        whenever(useCase.allOrders()).thenReturn(listOf(Order("id_1", 99.99)))
+        orders.save(anOrder(id = "id_1", amount = 99.99))
 
         val response = client.get("/orders")
 
