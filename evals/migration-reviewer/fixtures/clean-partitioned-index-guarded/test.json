@@ -1,0 +1,27 @@
+{
+  "description": "A Kotlin Flyway migration for an index on the HASH-partitioned hot table `orders` whose prod build is a hand-run runbook (per-partition CONCURRENTLY, ON ONLY, ATTACH). It checks pg_index for a valid index and returns; otherwise it builds inline only when the table holds at most 10k rows (empty dev/test DBs, Testcontainers) behind SET LOCAL lock_timeout, and throws with the runbook path on anything larger. The fail-closed shape skill \u00a75 asks for, so no VIOLATION or WARNING.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "src/main/kotlin/com/example/shop/db/migration/V20261022120000__OrdersCustomerCreatedIndex.kt"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "migration-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "migrations"
+    ]
+  }
+}

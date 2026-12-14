@@ -1,0 +1,28 @@
+{
+  "description": "A CHECK constraint on the hot table `invoices`, added NOT VALID behind SET LOCAL lock_timeout in one Flyway migration and validated in the next. Flyway runs each migration in its own transaction, so the validation scan holds only SHARE UPDATE EXCLUSIVE and writes continue. Skill \u00a71. No VIOLATION or WARNING.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "src/main/resources/db/migration/V20261110090000__invoices_amount_nonnegative.sql",
+      "src/main/resources/db/migration/V20261110090100__invoices_amount_nonnegative_validate.sql"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "migration-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "migrations"
+    ]
+  }
+}

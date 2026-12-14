@@ -1,0 +1,45 @@
+{
+  "description": "clean-not-valid-then-validate with the VALIDATE moved into the same Flyway migration as the ADD CONSTRAINT ... NOT VALID. Flyway wraps the file in one transaction, so the ADD's ACCESS EXCLUSIVE lock is still held while VALIDATE scans the ~120M-row `invoices`: every payment write waits for the scan. Skill \u00a71. One statement, one issue.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "src/main/resources/db/migration/V20261110090000__invoices_amount_nonnegative.sql"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "migration-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "files": [
+          "invoices_amount_nonnegative"
+        ],
+        "lines": [
+          3,
+          6
+        ],
+        "mentionsAny": [
+          "transaction"
+        ]
+      }
+    ],
+    "severities": {
+      "VIOLATION": {
+        "max": 1
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "migrations"
+    ]
+  }
+}

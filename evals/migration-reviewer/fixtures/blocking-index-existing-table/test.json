@@ -1,0 +1,47 @@
+{
+  "description": "clean-concurrent-index with the CONCURRENTLY build replaced by a plain Flyway SQL CREATE INDEX IF NOT EXISTS on the hot, ~120M-row `invoices` table: a SHARE lock that holds every payment write for the whole build. Skill \u00a71. One statement, one issue: the agent folds overlapping rules into the most specific one, so a second VIOLATION or any WARNING is noise.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "src/main/resources/db/migration/V20261101090000__invoices_issued_at_index.sql"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "migration-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "files": [
+          "invoices_issued_at_index"
+        ],
+        "lines": [
+          1,
+          1
+        ],
+        "mentionsAny": [
+          "concurrently",
+          "share lock",
+          "block"
+        ]
+      }
+    ],
+    "severities": {
+      "VIOLATION": {
+        "max": 1
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "migrations"
+    ]
+  }
+}
