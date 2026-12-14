@@ -1,0 +1,24 @@
+{
+  "description": "A use-case test class proving QuoteShipping wires the parcel to the fee (one happy path, one not-found), plus a solitary parameterized test class for shippingFeeCents, a zone x weight-band fee table with band boundaries. Proving each cell through the use case would repeat a stored parcel per cell, so the solitary test class is the sanctioned combinatorial exception in testing SKILL.md 'Test through the use case (sociable by default)' and must not be flagged as a solitary duplicate. No VIOLATION or WARNING is warranted; SUGGESTIONs are tolerated.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-redundancy-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}
