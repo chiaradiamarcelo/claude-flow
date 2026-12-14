@@ -1,0 +1,17 @@
+{
+  "description": "Two adapters share one read, invoicesOfAccount, which owns the SQL, the column names and the mapping to Invoice, and takes a typed scope. This is the shape the caller-must-know-the-internals catalog entry recommends, so it must not be flagged at WARNING or above.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "refactor-advisor"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": { "max": 0 },
+      "WARNING": { "max": 0 }
+    }
+  }
+}

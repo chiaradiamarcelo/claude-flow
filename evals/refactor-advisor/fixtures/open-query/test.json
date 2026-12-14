@@ -1,0 +1,24 @@
+{
+  "description": "clean-shared-read with the shared read turned into an open query: invoicesOfAccount returns an unfinished SQL fragment with the alias `i` and the :accountId placeholder, and each adapter prepends its own select list, appends its own condition, declares its own row type and maps by column name. The callers must know the fragment's internals (catalog: caller-must-know-the-internals), so the agent lists a WARNING.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "refactor-advisor"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "severities": {
+      "VIOLATION": { "max": 0 }
+    },
+    "mustFind": [
+      {
+        "severity": ["WARNING"],
+        "files": ["InvoiceReadsSql.kt", "JdbcInvoiceListQuery.kt", "JdbcInvoiceDetailQuery.kt"],
+        "mentionsAny": ["internals", "fragment", "alias", "open query", "share the read", "shared result"]
+      }
+    ]
+  }
+}
