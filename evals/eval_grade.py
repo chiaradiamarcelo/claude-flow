@@ -48,6 +48,20 @@ def _manifest(fx):
     return _load(fx / "test.json")
 
 
+def review_prompt(fx):
+    """The prompt a verdict reviewer is dispatched with. `given.review` names the
+    files under review; every other file in input/ is unchanged context the reviewer
+    may read but must not report on (a config line whose reader did not change)."""
+    d = Path(fx) / "input"
+    review = _manifest(Path(fx)).get("given", {}).get("review")
+    tail = "Read them directly with the Read tool. Return ONLY your machine-first JSON verdict."
+    if not review:
+        return f"Review the file(s) under {d}/. {tail}"
+    return (f"Review these file(s) under {d}/: {', '.join(review)}. The other files in "
+            f"that folder are unchanged context: read them as needed, and report only on "
+            f"the files under review. {tail}")
+
+
 def _agent_spec(fx):
     """(agent, reviewer spec) from a reviewer fixture's test.json. The spec is
     `then` minus the grader key — i.e. the old agents.<agent> block."""
@@ -395,6 +409,9 @@ def check_corpus(evals_dir, agents_dir=Path("agents")):
         input_dir = fx / "input"
         if m.get("given", {}).get("files") and (not input_dir.is_dir() or not any(input_dir.iterdir())):
             faults.append(f"{stem}: given.files set but input/ is missing or empty")
+        for name in m.get("given", {}).get("review") or []:
+            if not (input_dir / name).is_file():
+                faults.append(f"{stem}: given.review names {name!r}, which is not in input/")
         for key in ("mustInvokeSkills", "mustFlagFiles"):
             value = m.get("then", {}).get(key)
             if value is not None and not (isinstance(value, list)
@@ -443,9 +460,15 @@ def main(argv):
                     help="print RUN/CACHED per fixture (no model, no grading)")
     ap.add_argument("--write-cache", action="store_true",
                     help="after grading, record fingerprints of freshly-graded pairs")
+    ap.add_argument("--review-prompt", type=Path, metavar="FIXTURE",
+                    help="print the prompt a verdict reviewer is dispatched with")
     ap.add_argument("--changed-agents", action="store_true",
                     help="print agents touched by the current git diff")
     args = ap.parse_args(argv)
+
+    if args.review_prompt:
+        print(review_prompt(args.review_prompt))
+        return 0
 
     if args.changed_agents:
         for a in sorted(changed_agents(args.root, args.agents_dir)):

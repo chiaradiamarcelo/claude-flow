@@ -26,7 +26,7 @@ Installing the plugin is the only supported way to use it. Everything here addre
 claude plugin details claude-flow@claude-flow
 ```
 
-Look for **Agents (10)**. A plugin whose agents fail to load still installs, enables and reports success — the pipeline then has no architect, no developer and no reviewers, and the only symptom is that count.
+Look for **Agents (12)**. A plugin whose agents fail to load still installs, enables and reports success — the pipeline then has no architect, no developer and no reviewers, and the only symptom is that count.
 
 ### Updating after a merge
 
@@ -187,6 +187,7 @@ Bundled reviewers (triggers in agent frontmatter, mirrored in `/run-reviewers` S
 | `test-redundancy-reviewer` | `**/src/test/**`, `**/*Test.*`, `**/*IT.*`, `**/*AT.*` | Solitary tests that duplicate a sociable test class, tests that fail for the same reason, changed lines no test catches — static, then a PIT mutation check |
 | `arch-reviewer` | `**/src/main/**` | Layer dependencies, domain purity, Clean Architecture patterns |
 | `refactor-advisor` | `**/src/main/**` | Primitive obsession, misplaced logic, intent-revealing methods, naming, mapper cleanliness |
+| `config-reviewer` | `**/src/main/**`, Gradle build files, `.env` files, `*.env`, compose files (`docker-compose*`, `compose*`), k8s manifests, helm charts | Per-customer behaviour hardcoded in a deploy artifact — `if (account.id == …)`, constant lists of account IDs or emails, env or property lists of users or domains, features gated on the user's email domain — and overrides that shadow an existing account setting |
 | `api-reviewer` | `**/api/**`, `**/controller/**`, `**/dto/**` | HTTP conventions, thin controllers, REST URLs, response modeling |
 | `ui-test-reviewer` | `**/*.test.tsx`, `**/*.test.jsx` | React component/hook tests: naming, query priority, mocking, behavioral focus |
 | `android-presentation-reviewer` | `**/presentation/**` | Compose screens/ViewModels: Humble View, atomic screen state, Composed Method |
@@ -328,12 +329,14 @@ Available templates:
 | [agents/test-redundancy-reviewer](agents/test-redundancy-reviewer.md) | Reviews whether each test earns its place: solitary duplicates, same-reason tests, untested changed lines (invokes `testing`, `mutation-check`) |
 | [agents/arch-reviewer](agents/arch-reviewer.md) | Reviews Clean Architecture structural compliance |
 | [agents/refactor-advisor](agents/refactor-advisor.md) | Suggests code quality improvements (invokes `clean-architecture` skill) |
+| [agents/config-reviewer](agents/config-reviewer.md) | Per-customer behaviour in code or deploy config instead of account data, and overrides that shadow an existing account setting (invokes `configuration`) |
 | [agents/api-reviewer](agents/api-reviewer.md) | Reviews API layer (HTTP conventions, thin controllers, REST URLs, response modeling) |
 | [agents/ui-test-reviewer](agents/ui-test-reviewer.md) | Reviews React component/hook tests (naming, query priority, mocking, behavioral focus) |
 | [agents/android-presentation-reviewer](agents/android-presentation-reviewer.md) | Reviews Android presentation layer (Compose screens, ViewModels, Humble View, atomic screen state) |
 | [agents/android-ui-test-reviewer](agents/android-ui-test-reviewer.md) | Reviews Compose UI tests (robot pattern, test tags, Robolectric caveats) |
 | **Skills** | |
 | [skills/clean-architecture/](skills/clean-architecture/SKILL.md) | Folder structure, dependency rules, design and code conventions |
+| [skills/configuration/](skills/configuration/SKILL.md) | What belongs in deploy configuration and what is account data, via one test: would this value differ for two customers on the same deployment? Inline ID branches, ID lists in code, env or properties, and identity gates, with where each goes instead |
 | [skills/cqrs/](skills/cqrs/SKILL.md) | When to split write side (Repository + UseCase) from read side (Query); port naming, read-model shape |
 | [skills/api-conventions/](skills/api-conventions/SKILL.md) | HTTP/REST boundary rules — controller shape, URL design, request/response modeling, status codes, validation ownership |
 | [skills/testing/](skills/testing/SKILL.md) | Test structure, naming, fakes, coverage strategy, and the FLFI·TPP·Contradiction + mutation-question test-design procedure |

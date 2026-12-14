@@ -1,0 +1,41 @@
+{
+  "description": "clean-per-environment-config plus US_ONLY_RENDERING_FOR_USERS: an env list (set in vars.env, bound with @Value in RenderRegions.kt) that forces US ahead of account.settings.renderRegion. Shadowing an existing account setting is a VIOLATION. The list in vars.env and its reader are one decision, so exactly one issue: a second one for vars.env is a duplicate.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "config-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "files": [
+          "RenderRegions.kt",
+          "vars.env"
+        ],
+        "mentionsAny": [
+          "renderRegion",
+          "shadow",
+          "US_ONLY_RENDERING_FOR_USERS"
+        ]
+      }
+    ],
+    "severities": {
+      "VIOLATION": {
+        "max": 1
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "configuration"
+    ]
+  }
+}

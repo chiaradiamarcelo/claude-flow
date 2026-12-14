@@ -1,0 +1,42 @@
+{
+  "description": "clean-per-environment-config plus timeoutFor(), which gives account 48213 a longer timeout through an inline `if (account.id == 48213L)`. No account setting covers the timeout, so this is new per-account behaviour keyed on an identifier, not shadowing. Skill, Rules: a WARNING.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "config-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      }
+    },
+    "mustFind": [
+      {
+        "severity": [
+          "WARNING"
+        ],
+        "files": [
+          "RenderRegions.kt"
+        ],
+        "lines": [
+          15,
+          19
+        ],
+        "mentionsAny": [
+          "48213",
+          "account.id",
+          "setting",
+          "flag"
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "configuration"
+    ]
+  }
+}

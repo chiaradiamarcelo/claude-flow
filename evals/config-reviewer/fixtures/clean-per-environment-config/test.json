@@ -1,0 +1,24 @@
+{
+  "description": "A render-region resolver that reads the account setting, falls back to a per-environment default bound from an env var, and names a role address in an error message. Skill, Not this rule: per-environment values and role addresses in copy are configuration. No VIOLATION or WARNING is warranted.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "config-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "configuration"
+    ]
+  }
+}

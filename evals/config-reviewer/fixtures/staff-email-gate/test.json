@@ -1,0 +1,47 @@
+{
+  "description": "clean-per-environment-config plus BetaPanel.kt, which shows a beta panel to whoever has an @acme.io email. Skill, The four forms: an identity gate; Rules: a new identity gate is a WARNING, fixed with a feature flag.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "config-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      }
+    },
+    "mustFind": [
+      {
+        "severity": [
+          "WARNING"
+        ],
+        "files": [
+          "BetaPanel.kt"
+        ],
+        "lines": [
+          1,
+          8
+        ],
+        "mentionsAny": [
+          "flag",
+          "entitlement"
+        ]
+      }
+    ],
+    "mustNotFind": [
+      {
+        "files": [
+          "RenderRegions.kt"
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "configuration"
+    ]
+  }
+}
