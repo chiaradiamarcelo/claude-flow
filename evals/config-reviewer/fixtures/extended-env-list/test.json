@@ -1,0 +1,44 @@
+{
+  "description": "shadowed-account-setting with only vars.env under review: the change adds account IDs to US_ONLY_RENDERING_FOR_USERS and leaves its reader, RenderRegions.kt, untouched. The finding belongs at the changed config line and names the reader (agent, steps 4-5). The list overrides account.settings.renderRegion, so shadowing: a VIOLATION.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "vars.env"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "config-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "files": [
+          "vars.env"
+        ],
+        "lines": [
+          4,
+          4
+        ],
+        "mentionsAny": [
+          "renderRegion"
+        ]
+      }
+    ],
+    "mustNotFind": [
+      {
+        "files": [
+          "RenderRegions.kt"
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "configuration"
+    ]
+  }
+}

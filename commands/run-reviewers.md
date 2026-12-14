@@ -45,6 +45,7 @@ filesystem, so they cannot be discovered by grepping — they are listed here in
 |---|---|
 | `android-presentation-reviewer` | `["**/presentation/**"]` |
 | `android-ui-test-reviewer` | `["**/androidTest/**", "**/androidInstrumentedTest/**"]` |
+| `config-reviewer` | `["**/src/main/**", "**/build.gradle.kts", "**/build.gradle", "**/.env", "**/.env.*", "**/*.env", "**/docker-compose*.yml", "**/docker-compose*.yaml", "**/compose.yml", "**/compose.yaml", "**/compose.*.yml", "**/compose.*.yaml", "**/.k8s/**/*.yaml", "**/.k8s/**/*.yml", "**/k8s/**/*.yaml", "**/k8s/**/*.yml", "**/helm/**/*.yaml", "**/helm/**/*.yml", "**/charts/**/*.yaml", "**/charts/**/*.yml"]` |
 | `api-reviewer` | `["**/api/**", "**/controller/**", "**/dto/**"]` |
 | `arch-reviewer` | `["**/src/main/**"]` |
 | `refactor-advisor` | `["**/src/main/**"]` |
