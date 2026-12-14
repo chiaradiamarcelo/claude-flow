@@ -77,7 +77,8 @@ if [ "$do_agents" = 1 ]; then
       stem="${pair%%::*}"
       # stream-json so the invoked skills are observable: `mustInvokeSkills` grades
       # wiring off the tool calls, which prose keyword matching cannot see.
-      claude -p "Review the file(s) under $ROOT/${adir}fixtures/$stem/input/. Read them directly with the Read tool. Return ONLY your machine-first JSON verdict." \
+      prompt="$(python3 evals/eval_grade.py --review-prompt "$ROOT/${adir}fixtures/$stem")"
+      claude -p "$prompt" \
         --plugin-dir "$ROOT" --agent "claude-flow:$agent" "${AGENT_TOOLS[@]}" --output-format stream-json --verbose </dev/null 2>/dev/null \
         | python3 evals/extract_verdict.py > "$vd/$stem.json"
     done

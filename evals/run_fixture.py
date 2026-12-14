@@ -40,8 +40,6 @@ import check_skills        # noqa: E402
 import verify_acceptance   # noqa: E402
 
 _JSON = re.compile(r"\{.*\}", re.S)
-_REVIEW_PROMPT = ("Review the file(s) under {d}/ (read them directly with the "
-                  "Read tool). Return ONLY your machine-first JSON verdict.")
 REVIEW_TOOLS = ["Read", "Glob", "Grep"]
 PLAN_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Skill"]
 DEV_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Bash", "Skill"]
@@ -118,8 +116,7 @@ def do_agent(fixture_dir, when, scratch):
         skill_log = _clean_skill_log(scratch)
         _claude(prompt, scratch, when.get("tools", PLAN_TOOLS), agent=when["agent"])
         return {"scratch": scratch, "input_dir": fixture_dir / "input", "skill_log": skill_log}
-    given_dir = fixture_dir / "input"  # verdict reviewer: read in place
-    prompt = _REVIEW_PROMPT.format(d=given_dir) + (_reviewer_inject(inject) if inject else "")
+    prompt = eval_grade.review_prompt(fixture_dir) + (_reviewer_inject(inject) if inject else "")
     skill_log = _clean_skill_log(fixture_dir)
     proc = _claude(prompt, fixture_dir,
                    when.get("tools", REVIEW_TOOLS), agent=when["agent"])
