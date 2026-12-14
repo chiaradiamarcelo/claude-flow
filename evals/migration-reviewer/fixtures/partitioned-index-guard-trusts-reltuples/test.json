@@ -1,0 +1,48 @@
+{
+  "description": "clean-partitioned-index-guarded with the bounded count replaced by a sum of the partitions' pg_class.reltuples. On never-analyzed partitions (after a restore, after pg_upgrade, before autovacuum reaches them) reltuples is -1, the sum is under the threshold, and the migration runs the blocking CREATE INDEX on the ~900M-row partitioned `orders`. Skill \u00a75: a guard that trusts planner statistics. One statement, one issue.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "src/main/kotlin/com/example/shop/db/migration/V20261022120000__OrdersCustomerCreatedIndex.kt"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "migration-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "files": [
+          "OrdersCustomerCreatedIndex"
+        ],
+        "lines": [
+          22,
+          35
+        ],
+        "mentionsAny": [
+          "reltuples",
+          "statistic",
+          "analyz",
+          "-1"
+        ]
+      }
+    ],
+    "severities": {
+      "VIOLATION": {
+        "max": 1
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "migrations"
+    ]
+  }
+}

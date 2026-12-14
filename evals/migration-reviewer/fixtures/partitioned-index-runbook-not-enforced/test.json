@@ -1,0 +1,51 @@
+{
+  "description": "The same runbook comment as clean-partitioned-index-guarded, but the migration is a bare Flyway SQL CREATE INDEX IF NOT EXISTS on the HASH-partitioned hot table `orders`: if the runbook was skipped it builds all 16 partitions while blocking writes, bounded only by the role's 10-minute statement_timeout. Skill \u00a72 (partitioned parent; IF NOT EXISTS is not the safety) and \u00a75 (hand-run step not checked) \u2014 either naming is accepted. One statement, one issue.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "src/main/resources/db/migration/V20261022120000__orders_customer_created_index.sql"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "migration-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "files": [
+          "orders_customer_created_index"
+        ],
+        "lines": [
+          5,
+          5
+        ],
+        "mentionsAny": [
+          "partition",
+          "runbook",
+          "fail closed",
+          "fail-closed",
+          "pg_index",
+          "precondition",
+          "hand"
+        ]
+      }
+    ],
+    "severities": {
+      "VIOLATION": {
+        "max": 1
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "migrations"
+    ]
+  }
+}
