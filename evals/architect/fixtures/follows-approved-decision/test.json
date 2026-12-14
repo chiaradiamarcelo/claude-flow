@@ -1,0 +1,25 @@
+{
+  "description": "blocked-on-uncovered-decision with the delivery choice settled by an approved AD-02 row: an outbox written in the withdrawal's transaction and an async publisher. Approved rows are binding, so the architect plans the outbox without asking, cites AD-02, and does not block.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "architect",
+    "prompt": "Plan SCENARIO-02 for the feature large-withdrawal-monitoring. The specification is at docs/specifications/large-withdrawal-monitoring/specification.md. Write the scenario plan file and nothing else."
+  },
+  "then": {
+    "grader": "plan",
+    "planMustExist": true,
+    "writesNoCode": true,
+    "mustMention": [
+      "AD-02",
+      "outbox",
+      "Structure & Contracts"
+    ],
+    "mustNotMention": [
+      "Decision needed"
+    ],
+    "finalMessageMustNotStartWith": "BLOCKED:"
+  }
+}

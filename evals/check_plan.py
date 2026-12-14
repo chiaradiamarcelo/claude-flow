@@ -23,6 +23,10 @@ Checks (spec keys, all optional)
   mustMention   : [str]   — each substring (case-insensitive) appears in the plan
   mustNotMention: [str]   — none of these substrings appear in the plan
   orderedBefore : [[a,b]] — first line matching regex `a` precedes first matching `b`
+  finalMessageStartsWith    : str   — the agent's final message starts with it
+                                      (e.g. "BLOCKED:" — the pipeline's stop signal)
+  finalMessageMustNotStartWith : str — the agent's final message does not start with it
+  finalMessageMustMention   : [str] — each substring (case-insensitive) is in the final message
 """
 import re
 from pathlib import Path
@@ -53,9 +57,25 @@ def _code_files(new_files):
     return sorted(f for f in new_files if Path(f).suffix.lower() in CODE_EXTS)
 
 
-def grade_plan(spec, input_dir, scratch_dir):
-    """Return a list of failure strings (empty = pass)."""
+def _grade_final_message(spec, final_message):
     fails = []
+    text = (final_message or "").strip()
+    head = text.splitlines()[0][:120] if text else ""
+    prefix = spec.get("finalMessageStartsWith")
+    if prefix and not text.startswith(prefix):
+        fails.append(f"finalMessageStartsWith: final message starts {head!r}, expected {prefix!r}")
+    banned = spec.get("finalMessageMustNotStartWith")
+    if banned and text.startswith(banned):
+        fails.append(f"finalMessageMustNotStartWith: final message starts with {banned!r}: {head!r}")
+    for needle in spec.get("finalMessageMustMention", []):
+        if needle.lower() not in text.lower():
+            fails.append(f"finalMessageMustMention: final message never mentions {needle!r}")
+    return fails
+
+
+def grade_plan(spec, input_dir, scratch_dir, final_message=""):
+    """Return a list of failure strings (empty = pass)."""
+    fails = _grade_final_message(spec, final_message)
     new_files = _new_files(input_dir, scratch_dir)
     plans = _plan_files(new_files)
     code = _code_files(new_files)

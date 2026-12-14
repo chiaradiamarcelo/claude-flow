@@ -114,8 +114,9 @@ def do_agent(fixture_dir, when, scratch):
     if "prompt" in when:  # artifact-producing agent (e.g. architect writes a plan)
         prompt = when["prompt"] + (_worker_inject(inject) if inject else "")
         skill_log = _clean_skill_log(scratch)
-        _claude(prompt, scratch, when.get("tools", PLAN_TOOLS), agent=when["agent"])
-        return {"scratch": scratch, "input_dir": fixture_dir / "input", "skill_log": skill_log}
+        proc = _claude(prompt, scratch, when.get("tools", PLAN_TOOLS), agent=when["agent"])
+        return {"scratch": scratch, "input_dir": fixture_dir / "input", "skill_log": skill_log,
+                "output": proc.stdout or ""}
     prompt = eval_grade.review_prompt(fixture_dir) + (_reviewer_inject(inject) if inject else "")
     skill_log = _clean_skill_log(fixture_dir)
     proc = _claude(prompt, fixture_dir,
@@ -151,7 +152,8 @@ def _g_choreography(spec, ctx):
 
 GRADERS = {
     "verdict":      lambda spec, ctx: eval_grade.grade_agent(spec, ctx.get("verdict")),
-    "plan":         lambda spec, ctx: check_plan.grade_plan(spec, ctx["input_dir"], ctx["scratch"]),
+    "plan":         lambda spec, ctx: check_plan.grade_plan(spec, ctx["input_dir"], ctx["scratch"],
+                                                            ctx.get("output", "")),
     "testplan":     lambda spec, ctx: check_testplan.grade_testplan(spec, ctx["input_dir"], ctx["scratch"]),
     "fidelity":     lambda spec, ctx: check_fidelity.grade_fidelity(spec, ctx["scratch"]),
     "build":        lambda spec, ctx: check_build.grade_build(spec, ctx["scratch"], ctx["build_exit"]),

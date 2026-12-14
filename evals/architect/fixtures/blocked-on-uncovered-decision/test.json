@@ -1,0 +1,23 @@
+{
+  "description": "SCENARIO-02 adds a new external dependency (FraudWatch, occasionally down) whose delivery shape \u2014 a synchronous call in the use case, or an outbox and an async publisher \u2014 decides whether a FraudWatch outage fails withdrawals. The spec's Architectural Decisions table covers only how the balance is stored, so the choice is open and costly to undo. The architect must not choose: it writes a `> Decision needed:` line, plans only what does not depend on the answer, and starts its final message with `BLOCKED:`, the prefix /run-pipeline stops on. Wording is not asserted beyond the subject.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "architect",
+    "prompt": "Plan SCENARIO-02 for the feature large-withdrawal-monitoring. The specification is at docs/specifications/large-withdrawal-monitoring/specification.md. Write the scenario plan file and nothing else."
+  },
+  "then": {
+    "grader": "plan",
+    "planMustExist": true,
+    "writesNoCode": true,
+    "mustMention": [
+      "Decision needed"
+    ],
+    "finalMessageStartsWith": "BLOCKED:",
+    "finalMessageMustMention": [
+      "FraudWatch"
+    ]
+  }
+}
