@@ -140,9 +140,12 @@ This command is interactive:
 
 1. **Intent refinement** — clarifying questions to define the primary goal, secondary goals, and constraints.
 2. **Scenario generation** — reads existing domain models and use cases to reuse the project's ubiquitous language, grills you with clarifying questions, then proposes Gherkin scenarios (happy path, empty state, edge cases, errors) with unique IDs (`SCENARIO-01`, `SCENARIO-02`, …). It then checks every business rule against the scenarios — *would any scenario fail if this rule were violated?* — and comes back with a question wherever none would. Iterate until you approve.
-3. **Specification creation** — on approval, writes the Source-of-Truth `docs/specifications/<feature-slug>/specification.md` (intent, business rules, scenarios, and a `## BDD Acceptance Progress` checklist). Scenario plan files are written later, by the architect.
+3. **Architectural decisions & trade-offs** — loads `clean-architecture` (plus `cqrs`, `api-conventions`, `configuration` or `migrations` when the feature calls for them), reads the code the scenarios touch and any existing ADRs, and lists the feature-wide decisions that are genuinely open (at least two viable options, costly to undo). Each becomes one row of a table — options considered, chosen, gains, costs/risks, reversibility, scenarios affected — with a recommendation you discuss and approve. Low-reversibility rows are offered as ADRs via `/adr`.
+4. **Specification creation** — on approval, writes the Source-of-Truth `docs/specifications/<feature-slug>/specification.md` (intent, business rules, the approved `## Architectural Decisions` table, scenarios, and a `## BDD Acceptance Progress` checklist). Scenario plan files are written later, by the architect.
 
 Then it **hands off automatically**: once `specification.md` is written it runs `/run-pipeline <feature-slug>`. You don't trigger the rest by hand.
+
+The decisions step sits before any scenario is planned, so a choice spanning scenarios is made once and approved, and the table binds every scenario's plan. If an architect still hits an open decision the table doesn't cover, it doesn't choose: it ends with `BLOCKED: <question>`. `/run-pipeline` handles any agent that blocks the same way — it stops, relays the question, appends your answer to the table as the next `AD-NN` row, and re-runs that agent.
 
 The coverage check in step 2 is not the same as asking whether a rule is *ambiguous*. A rule
 can be perfectly clear and still have nothing that falsifies it — which is how a spec
@@ -156,14 +159,14 @@ margin (finding 16).
 
 Then, for each unchecked scenario in `## BDD Acceptance Progress`, **top-to-bottom, one at a time** (never parallel or batched):
 
-1. **`architect`** plans the scenario's **structure** → writes `SCENARIO-XX.md` with a `## Structure & Contracts` section: which layers/ports/adapters/controllers exist, where they live, the CQRS side, contract-test obligations, and the API surface (URL, method, status mapping). It enumerates no tests and writes no code.
+1. **`architect`** plans the scenario's **structure** → writes `SCENARIO-XX.md` with a `## Structure & Contracts` section: which layers/ports/adapters/controllers exist, where they live, the CQRS side, contract-test obligations, and the API surface (URL, method, status mapping) — realising the approved `## Architectural Decisions`, and blocking with `BLOCKED:` on anything they don't cover. It enumerates no tests, writes no code, and takes no architectural decision itself.
 2. **`test-designer`** (the "prophet") appends a `## Ordered Test List (FLFI · TPP · Contradiction)` section: the ordered, justified sequence of tests that will drive the implementation — each row named by its business rule (FLFI), tagged with the transformation it forces (TPP), and the assumption it contradicts. Flags any structural gap with a `> Note to architect:` line. Writes no code.
 3. **`developer`** executes the ordered test list **batch-red-per-test-class** — for each table of the plan (one test class): write its whole test batch, run once and verify every test is red for its planned reason (*batch-red-verified*), then implement the class to green and refactor — flipping each row's `Status ☐ → ✅` and honoring any notes. (Per-class rather than per-test because the design is decided up front by the architect + test-designer — see [finding 13](docs/findings/13-batch-vs-strict-tdd.md).)
 4. The scenario's box gets checked, then the next scenario begins.
 
 ```
 docs/specifications/deposit-money/
-  specification.md          # SoT: intent, rules, scenarios, progress checklist
+  specification.md          # SoT: intent, rules, architectural decisions, scenarios, progress checklist
   SCENARIO-01.md            # architect's Structure & Contracts + test-designer's Ordered Test List
   SCENARIO-02.md
 ```
@@ -205,7 +208,7 @@ Anything still unfixed when the budget is spent is recorded in the specification
 
 ```
 Step 0:   EnterWorktree         (fresh branch off origin/<default>)
-Phase 1:  /intent-and-goal      → scenarios approved → writes specification.md
+Phase 1:  /intent-and-goal      → scenarios approved → trade-off table approved → writes specification.md
 Phase 2:  /run-pipeline         architect → test-designer → developer, per scenario, ONE AT A TIME
 Phase 3:  /run-reviewers        (once, all changed files; relevant reviewers in parallel)
 Phase 4:  triage by severity → developer fix → /run-reviewers again, until PASS or 2 rounds
@@ -315,7 +318,7 @@ Available templates:
 | **Knowledge** | |
 | [knowledge/refactor-catalog/](knowledge/refactor-catalog/index.md) | Language-agnostic catalog of code smells and refactorings (index + one file per pattern, read on demand by `refactor-advisor` through `${CLAUDE_PLUGIN_ROOT}`) |
 | **Commands** | |
-| [commands/intent-and-goal.md](commands/intent-and-goal.md) | `/intent-and-goal` — entry point: intent refinement + scenario generation, then hands off to `/run-pipeline` |
+| [commands/intent-and-goal.md](commands/intent-and-goal.md) | `/intent-and-goal` — entry point: intent refinement + scenario generation + architectural trade-off table, then hands off to `/run-pipeline` |
 | [commands/run-pipeline.md](commands/run-pipeline.md) | `/run-pipeline <feature-slug>` — execution orchestrator: per-scenario architect→test-designer→developer, reviewers, fix-loop (requires an approved spec) |
 | [commands/new-reviewer.md](commands/new-reviewer.md) | `/new-reviewer` — guided creation of reviewer agents |
 | [commands/run-reviewers.md](commands/run-reviewers.md) | `/run-reviewers <path>` — ad-hoc review of any folder (legacy code, full project) |

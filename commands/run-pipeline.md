@@ -81,4 +81,5 @@ Read `docs/specifications/<feature-slug>/specification.md`. If it doesn't exist
 - One scenario at a time. Never run architect / test-designer / developer in parallel or batched, and always in that order — the test-designer needs the architect's `## Structure & Contracts` section, and the developer needs the test-designer's ordered list.
 - Never skip `/claude-flow:run-reviewers`.
 - Never spawn a worker by its bare name unless Step 0b found a project-local replacement for it.
-- Auto-continue — do not ask for permission between steps.
+- Auto-continue — do not ask for permission between steps. The one exception is an agent that blocks (next rule).
+- **An agent whose final message starts with `BLOCKED:` needs a decision only the user can make.** Stop and relay its question verbatim. Record the answer as the next `AD-NN` row of the specification's `## Architectural Decisions` table, then re-run that same agent for that scenario. This is the only point at which the pipeline waits for the user.
