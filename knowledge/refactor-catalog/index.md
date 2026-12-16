@@ -33,6 +33,7 @@ project being reviewed.
 | [`read-side-port-named-repository.md`](read-side-port-named-repository.md) | A `*Repository` whose only methods are read-shaped (`findAll`, `count`, `findBy*`, `list*`) — no `save`, no `delete`. |
 | [`read-side-query-that-mirrors-the-aggregate-pass-through-view.md`](read-side-query-that-mirrors-the-aggregate-pass-through-view.md) | A `*Query`/`*View` duplicates the aggregate, reading the same row by the same key the Repository writes. |
 | [`service-suffix-instead-of-a-domain-name.md`](service-suffix-instead-of-a-domain-name.md) | A class named `*Service` — any of them. A service is not an object: the name says the class models nothing, so nothing looks out of place in it and every loosely related function lands there next. |
+| [`storage-shaped-write-port.md`](storage-shaped-write-port.md) | A write-side port or the use case calling it handles storage — streams, events to fold or append, rows, snapshot/projection payloads — instead of loading and saving aggregates. With or without event sourcing. |
 | [`misplaced-projection-in-a-foreign-write-side-table-orphaned-ownership.md`](misplaced-projection-in-a-foreign-write-side-table-orphaned-ownership.md) | A read projection is materialized as a column on a foreign write-side table, refreshed by a service owning neither the source nor the sink. |
 
 ## Adding an entry

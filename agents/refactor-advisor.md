@@ -29,6 +29,10 @@ This reviewer checks **code quality within layers** — is the code well-designe
    port named `*Repository` whose methods are all read-shaped, consult the `claude-flow:cqrs` skill
    and read the *Pass-through Layer (Middleman)* / *Read-side port named "Repository"* pattern
    files before reporting — the skill pins write-side vs. read-side responsibilities.
+   When a write-side port, use case or domain type mentions how something is stored —
+   streams, events appended or folded, rows, snapshots, projection payloads — invoke
+   `claude-flow:aggregates` (and `claude-flow:event-sourcing` when the aggregate is stored as
+   events) and read `storage-shaped-write-port.md`.
 4. **Establish your scope, then read every file in it.** The caller may hand you a file list, a
    path, or a layer. If it hands you a path, enumerate it with Glob and read what you find —
    **every** production file, whatever layer it sits in. `presentation/`, `infrastructure/`,
@@ -68,6 +72,20 @@ Apply all design and code conventions from the `claude-flow:clean-architecture` 
 - Missing invariants in constructors/factories.
 - A derived field exists on the entity but is set by the caller rather than computed from the
   inputs that determine it.
+
+### Storage leaking into the write side
+
+- **The write side speaks aggregates, never storage.** Flag a write-side port whose name or
+  signature carries streams, events, rows, snapshots or projection payloads
+  (`IncidentStreamRepository`, `append(streamId, events)`, `save(order, row)`), a use case
+  that folds events, maps rows or builds what is stored, and a domain type with storage-only
+  fields or methods (`dirty`, `toRow()`). Apply the
+  *Storage-shaped write port* catalog entry: one `<Aggregate>Repository` that loads and saves
+  aggregates; the fold moves into the aggregate, and reading and appending events and projection
+  refresh move into its adapter.
+  This applies with or without event sourcing.
+- **Projections are read paths.** Flag write-path code that builds a projection row or reads a
+  projection to decide. The adapter refreshes projections; a `*Query` reads them.
 
 ### Validation ownership
 - Avoid duplicated validation across layers.
@@ -172,6 +190,8 @@ Field rules:
   - Hard-coded business-policy constant that should be configurable.
   - Invalid domain state constructible from outside (missing invariant).
   - Caller must know the internals (correct use depends on what the signature doesn't state).
+  - Storage-shaped write port (streams, events, rows or projection payloads in a
+    write-side port, use case or domain type).
 
   `SUGGESTION` — a **concrete refinement** / nice-to-have (name the catalog
   entry in the `message` when one matches):

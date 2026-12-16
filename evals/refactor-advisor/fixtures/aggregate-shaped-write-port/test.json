@@ -1,0 +1,30 @@
+{
+  "description": "storage-shaped-write-port after the refactoring: ShipmentRepository has findById and save for one Shipment, the use case is load → call the aggregate → save, Shipment rebuilds itself from its events (throwing on impossible history), and reading the stream, appending the new events and the summary projection live in JdbcShipmentRepository, in one transaction. Rows and event sequence numbers in the adapter are where they belong, so the agent must not report a storage leak, and lists no WARNING or VIOLATION.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "DispatchShipmentUseCase.kt",
+      "ShipmentRepository.kt",
+      "Shipment.kt",
+      "ShipmentEvent.kt",
+      "JdbcShipmentRepository.kt"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "refactor-advisor"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": { "max": 0 },
+      "WARNING": { "max": 0 }
+    },
+    "mustNotFind": [
+      {
+        "mentionsAny": ["storage-shaped", "storage shaped", "leaks the storage", "storage leak"],
+        "severity": ["WARNING", "VIOLATION"]
+      }
+    ]
+  }
+}

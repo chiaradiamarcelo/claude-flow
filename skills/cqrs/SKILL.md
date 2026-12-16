@@ -1,6 +1,6 @@
 ---
 name: cqrs
-description: CQRS conventions — when to split write side (Repository + UseCase) from read side (Query). Invoke when planning a new port, deciding whether a UseCase is needed, naming a port, shaping a read model, choosing where to place it, or evaluating whether a class is a pass-through middleman. Stack-agnostic — example is in Kotlin.
+description: CQRS conventions — when to split write side (Repository + UseCase) from read side (Query), and where projections sit. Invoke when planning a new port, deciding whether a UseCase is needed, naming a port, shaping a read model, choosing where to place it, or evaluating whether a class is a pass-through middleman. Stack-agnostic — example is in Kotlin.
 ---
 
 ## When to invoke
@@ -22,7 +22,7 @@ Use this skill whenever you are:
 | Operates on aggregates         | Yes                                              | No                                         |
 | Needs a UseCase                | Usually yes                                      | Usually no                                 |
 | Port name                      | **`*Repository`**                                | **`*Query`**                               |
-| Port methods                   | `save`, `findById`, `delete` (aggregate-shaped)  | `findAll`, `findBy*`, `count`, `list*`     |
+| Port methods                   | `findById`, `save` (aggregate-shaped)           | `findAll`, `findBy*`, `count`, `list*`     |
 | Folder placement               | `domain/models/<aggregate>/` (next to aggregate) | `domain/query/` (peer of `models/`)        |
 
 ## Folder placement (Vaughn Vernon-shaped)
@@ -139,7 +139,34 @@ Every `*Query` port ships with a fake that exposes:
 
 This makes the fake the test seam for read-side controllers (no UseCase mock needed) and gives integration specs a clean way to exercise both success and failure paths.
 
-### 11. Contract tests are mandatory for every port
+### 11. The write side speaks aggregates; storage stays in the adapter
+
+A `*Repository` loads and saves **aggregates** — never rows, streams, events or
+projection payloads. If the use case folds events, maps rows or builds what gets stored, the
+storage has leaked into the write side. This holds
+with or without event sourcing. The rules and the smells are in `claude-flow:aggregates`;
+the refactoring is the *Storage-shaped write port* catalog entry.
+
+### 12. Projections are read paths, not part of the decision
+
+A projection is a denormalized **read model** built from what the write side changed. How it
+is built — in the save's transaction, from domain or integration events, by a background job,
+through change data capture — is not settled here. "Projection" here means a read model, not
+an event-sourced aggregate: the aggregate is also a fold of events, but it is rebuilt fresh
+from its own stream and is the one fold allowed to decide. What a projection is, is:
+
+- **Nothing on the write path reads it to decide.** A decision's facts come from the aggregate.
+  A use case that loads a projection row to check a rule has put a cache in charge of an
+  invariant.
+- It is **read through a `*Query`**, like any other read model (Rules 2, 6–10).
+- It is **disposable**: deleting it loses nothing the write side owns. Nothing write-side
+  depends on it — no foreign key or cascade from the write side's storage into it.
+- **One projection per reader.** Different audiences (customer vs staff) get different
+  projections, not one table with audience flags. Rules that depend on *who reads and when* —
+  visibility, feature flags, plan limits — are applied at read time by the `*Query`, not baked
+  into what the write side stores.
+
+### 13. Contract tests are mandatory for every port
 
 Each port has a `*.contract.*` file next to it that exports a reusable suite. Every adapter (the fake, the real Postgres/ClickHouse/etc. adapter) calls the suite from its own spec. The contract file is excluded from direct test runs; it's invoked indirectly through the implementation specs. This guarantees adapters stay behaviorally interchangeable.
 
@@ -202,5 +229,7 @@ The controller's integration spec drives the real `FakeActiveUsersQuery` via `se
 
 ## Cross-references
 
+- Skill: `claude-flow:aggregates` — the write side in full: the aggregate as consistency boundary, a repository that loads and saves it whole, storage kept in the adapter.
+- Skill: `claude-flow:event-sourcing` — aggregates stored as events.
 - Skill: `claude-flow:clean-architecture` — Vernon-shaped folder layout and dependency rules. This skill is the read/write complement explaining when a UseCase is *not* required and how the read model should be shaped/placed.
 - Skill: `claude-flow:testing` — read-side controller tests drive the real fake of the Query (with `seed(...)` / `failWith(...)`), not a UseCase mock; the contract spec is the conformance check shared by every adapter.
