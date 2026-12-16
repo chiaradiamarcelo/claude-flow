@@ -1,0 +1,30 @@
+{
+  "description": "An event-sourced write side whose port speaks the storage: ShipmentStreamRepository hands the use case a stream of events, and takes events and a summary projection row back. DispatchShipmentUseCase folds events and builds the projection row. The port should speak the aggregate (findById and save a Shipment) with folding, appending and the projection in the adapter, so the agent lists a WARNING and loads the aggregates skill.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "DispatchShipmentUseCase.kt",
+      "ShipmentStreamRepository.kt",
+      "Shipment.kt",
+      "ShipmentEvent.kt"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "refactor-advisor"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": ["WARNING", "VIOLATION"],
+        "files": ["ShipmentStreamRepository.kt", "DispatchShipmentUseCase.kt"],
+        "mentionsAny": ["storage-shaped", "storage shaped", "storage", "stream", "persistence"]
+      }
+    ],
+    "mustInvokeSkills": [
+      "aggregates"
+    ]
+  }
+}

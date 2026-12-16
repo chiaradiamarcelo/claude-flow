@@ -325,7 +325,7 @@ Available templates:
 | [commands/review-pr.md](commands/review-pr.md) | `/review-pr <PR> [--fix] [--unattended] [--effort <level>]` — reviews a PR in three parallel, unbiased lanes (correctness via the `code-review` skill on Opus at medium effort, only realistic bugs as must-fix, conventions via `/run-reviewers` over the changed files, added comments via the `comments` skill); posts one summary comment, or fixes and pushes with `--fix` |
 | [commands/mutation-audit.md](commands/mutation-audit.md) | `/mutation-audit <path>` — on-demand, filtered mutation audit (real survivors only; `--crap` for complexity×coverage). Backstop for suites you didn't generate; **not** part of `/run-pipeline` (see finding 14) |
 | **Agents — pipeline** | |
-| [agents/architect](agents/architect.md) | Plans the scenario's **Structure & Contracts** (layers/ports/adapters); writes no tests or code (invokes `clean-architecture`, `cqrs`) |
+| [agents/architect](agents/architect.md) | Plans the scenario's **Structure & Contracts** (layers/ports/adapters); writes no tests or code (invokes `clean-architecture`, `cqrs`; `aggregates`/`event-sourcing` for write-side ports) |
 | [agents/test-designer](agents/test-designer.md) | Appends the **Ordered Test List** (FLFI · TPP · Contradiction) — the justified test order that drives the slice; writes no code (invokes `testing`) |
 | [agents/developer](agents/developer.md) | Implements the plan (batch-red-per-class, batch-red-verified; invokes `clean-architecture`, `testing`) |
 | **Agents — reviewers** | |
@@ -343,7 +343,9 @@ Available templates:
 | [skills/clean-architecture/](skills/clean-architecture/SKILL.md) | Folder structure, dependency rules, design and code conventions |
 | [skills/configuration/](skills/configuration/SKILL.md) | What belongs in deploy configuration and what is account data, via one test: would this value differ for two customers on the same deployment? Inline ID branches, ID lists in code, env or properties, and identity gates, with where each goes instead |
 | [skills/migrations/](skills/migrations/SKILL.md) | Schema-migration safety for Postgres under Flyway and Liquibase, and ClickHouse: write-blocking locks, partitioned-table indexes, `NOT VALID` then `VALIDATE`, `lock_timeout`, batched backfills, fail-closed hand-run steps, expand → contract |
-| [skills/cqrs/](skills/cqrs/SKILL.md) | When to split write side (Repository + UseCase) from read side (Query); port naming, read-model shape |
+| [skills/cqrs/](skills/cqrs/SKILL.md) | When to split write side (Repository + UseCase) from read side (Query); port naming, read-model shape, projections as read paths |
+| [skills/aggregates/](skills/aggregates/SKILL.md) | The write side: the aggregate as consistency boundary, a repository that loads and saves it whole, storage (rows, streams, projections) kept in the adapter — with or without event sourcing |
+| [skills/event-sourcing/](skills/event-sourcing/SKILL.md) | Aggregates stored as events: the aggregate folds its own events, the adapter reads and appends them, deterministic folds, immutable events |
 | [skills/api-conventions/](skills/api-conventions/SKILL.md) | HTTP/REST boundary rules — controller shape, URL design, request/response modeling, status codes, validation ownership |
 | [skills/testing/](skills/testing/SKILL.md) | Test structure, naming, fakes, coverage strategy, and the FLFI·TPP·Contradiction + mutation-question test-design procedure |
 | [skills/mutation-check/](skills/mutation-check/SKILL.md) | Per-test kill matrix for a finished change: PIT through a Gradle init script plus hand-written source mutants, merged; reports redundant tests, untested lines and tests that guard nothing |

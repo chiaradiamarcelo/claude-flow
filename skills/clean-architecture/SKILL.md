@@ -84,11 +84,12 @@ The contract file itself is excluded from direct test runs; it executes via the 
 
 ## Adapter infrastructure conventions (Repository + Query)
 
-- Implement an explicit adapter class per port. A `*RepositoryAdapter` (write side) exposes aggregate-shaped methods: `save`, `findById`, `delete`. A `*QueryAdapter` (read side) exposes projection-shaped methods: `findAll`, `findBy*`, `count`, `list*`. Don't mix the two on one adapter.
+- Implement an explicit adapter class per port. A `*RepositoryAdapter` (write side) exposes aggregate-shaped methods: `findById`, `save`. A `*QueryAdapter` (read side) exposes projection-shaped methods: `findAll`, `findBy*`, `count`, `list*`. Don't mix the two on one adapter.
 - Keep framework-specific persistence interfaces internal to the adapter; use them as persistence primitives, not as domain API.
 - Persist via dedicated persistence entities with explicit field mapping.
 - Convert at boundaries: domain → persistence entity in adapter, persistence entity → domain (or read model) in a mapper method.
 - Keep business invariants in domain (the aggregate), not in persistence entities or read models.
+- The port speaks the aggregate, not the storage: no rows, streams, events or projection payloads in its name, its signature or the use case that calls it. See `claude-flow:aggregates`.
 - Keep adapter methods thin and intention-revealing; avoid leaking infrastructure internals.
 - Validate schema compatibility in integration tests using migration tools and schema validation mode.
 - **Every interface with a fake MUST have a contract test** — whether it's a domain port (Repository / Query) or a data-layer interface. If tests depend on a fake behaving like the real implementation, both must pass the same abstract contract test.
