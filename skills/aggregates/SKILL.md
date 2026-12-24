@@ -37,7 +37,8 @@ the port or the domain.
 - **It knows nothing about storage.** No `rowId` or `streamId` used for anything but
   identity, no `isDirty`, no `toRow()`, no `pendingEvents` that the caller must remember to
   flush. If an event-sourced aggregate records new events, the *repository* reads them when
-  it saves. The use case never sees them.
+  it saves. The use case never sees them. The one storage fact it does carry is the version it
+  was loaded at (see optimistic locking below), and only the repository reads it.
 - **Its identity is a domain identity** (the incident's reference, the order number), not a
   database surrogate key the domain had to learn.
 
@@ -68,6 +69,16 @@ Rules:
    them. (See the `claude-flow:cqrs` skill for projections.)
 4. **One save is one transaction.** Everything the save writes commits or rolls back
    together; the port promises that, so the use case never opens a transaction itself.
+5. **With optimistic locking, the aggregate carries the version it was loaded at and the save
+   checks it.** Between a load and its save, another request may have changed the same
+   aggregate. The aggregate keeps the version it was loaded at; it is not part of its behavior,
+   and nothing but the repository reads it. On `save` the repository writes only if the stored
+   aggregate is still at that version (a version column in the `UPDATE`'s `WHERE`, or the next
+   positions in an event stream), and turns a lost race into a domain failure the use case
+   understands (`IncidentChangedConcurrently`). The same check stops a second save of the same
+   object: the store has moved past the version it was loaded at. The version lives on the
+   aggregate rather than in a map inside the adapter, so any instance of the repository can
+   save it and nothing is hidden.
 
 ## The use case
 
@@ -100,6 +111,10 @@ snapshots.write(incident.toSnapshotRow())                 // projections are sto
   of itself lazily (proxies, a getter that queries).
 - A repository with methods beyond `findById` and `save` — lists and filters are reads and
   belong to a `*Query` (see `claude-flow:cqrs`).
+- A use case that reads, passes or sets the aggregate's version; a port that takes an
+  `expectedVersion`.
+- A save that does not check the loaded version (an `UPDATE` without it in the `WHERE`, an
+  append that computes the next position at write time), so the last writer silently wins.
 - Two write ports for one aggregate (`IncidentStreamRepository` + `IncidentSnapshotWriter`)
   that the use case must call in the right order.
 

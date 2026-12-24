@@ -30,6 +30,7 @@ class DispatchShipmentUseCase(
         streams.append(
             StreamAppend(
                 streamId = stream.streamId,
+                expectedVersion = stream.version,
                 events = events,
                 summary = ShipmentSummaryRow(
                     reference = after.reference,

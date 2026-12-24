@@ -8,6 +8,8 @@ know how the aggregate is stored to use it:
 
 - it rebuilds domain objects itself (folds events, maps rows);
 - it builds what gets stored (snapshot rows, projection payloads, events to append);
+- it carries the version from load to save (`expectedVersion`) instead of leaving it on the
+  aggregate;
 - it calls two or three write ports in the right order for one change.
 
 The domain and application layers now depend on a storage decision. Changing the storage —
@@ -28,9 +30,11 @@ You read a use case and find a fold or a row mapper in it; or a port named
 2. Declare a port named after the aggregate (`IncidentRepository`) with aggregate-shaped
    methods: `findById(reference): Incident`, `save(incident)`.
 3. If the aggregate is stored as events, move the fold into it: `Incident.rebuiltFrom(events)`
-   applies each event through the aggregate's own `apply`.
+   applies each event through the aggregate's own `apply`. Move the loaded version onto the
+   aggregate too: it is the number of events it was folded from.
 4. Move into its adapter, in this order: reading the stream or mapping the rows (load),
-   writing the new events or rows (save), and the refresh of any snapshot or projection
+   writing the new events or rows only if the aggregate is still at its loaded version (save),
+   mapping a lost race to a domain failure, and the refresh of any snapshot or projection
    written alongside.
 5. Rewrite the use case as load → call the aggregate → save. Delete the old storage ports.
 6. Replace the storage-shaped fake with a fake repository that stores aggregates.
@@ -48,7 +52,9 @@ You read a use case and find a fold or a row mapper in it; or a port named
 - The use case's tests seed aggregates through the fake repository and assert on aggregates
   and outcomes — no event lists.
 - The port's contract test (fake + real adapter) pins: save-then-load round-trips the
-  aggregate; whatever is written alongside (projection rows) matches the saved aggregate.
+  aggregate; whatever is written alongside (projection rows) matches the saved aggregate;
+  saving an aggregate that another save changed since it was loaded fails with the domain
+  failure, and so does saving the same object twice.
 
 ### Example
 

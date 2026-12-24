@@ -8,6 +8,7 @@ class Shipment private constructor(
     val reference: String,
     val carrier: String,
     private var currentStatus: ShipmentStatus,
+    private val version: Int,
 ) {
     private val recorded = mutableListOf<ShipmentEvent>()
 
@@ -24,6 +25,8 @@ class Shipment private constructor(
         )
     }
 
+    fun loadedVersion(): Int = version
+
     fun newEvents(): List<ShipmentEvent> = recorded.toList()
 
     private fun record(event: ShipmentEvent) {
@@ -35,14 +38,18 @@ class Shipment private constructor(
         check(event !is ShipmentEvent.ShipmentBooked && currentStatus == ShipmentStatus.BOOKED) {
             "Corrupt shipment history: ${event::class.simpleName} cannot follow $currentStatus"
         }
-        currentStatus = if (event is ShipmentEvent.ShipmentDispatched) ShipmentStatus.DISPATCHED else ShipmentStatus.HELD
+        currentStatus = when (event) {
+            is ShipmentEvent.ShipmentDispatched -> ShipmentStatus.DISPATCHED
+            is ShipmentEvent.ShipmentHeld -> ShipmentStatus.HELD
+            is ShipmentEvent.ShipmentBooked -> error("Corrupt shipment history: ShipmentBooked after the first event")
+        }
     }
 
     companion object {
         fun rebuiltFrom(history: List<ShipmentEvent>): Shipment {
             val first = history.firstOrNull()
             check(first is ShipmentEvent.ShipmentBooked) { "A shipment history starts with ShipmentBooked" }
-            val shipment = Shipment(first.reference, first.carrier, ShipmentStatus.BOOKED)
+            val shipment = Shipment(first.reference, first.carrier, ShipmentStatus.BOOKED, history.size)
             history.drop(1).forEach(shipment::apply)
             return shipment
         }

@@ -142,10 +142,10 @@ This makes the fake the test seam for read-side controllers (no UseCase mock nee
 ### 11. The write side speaks aggregates; storage stays in the adapter
 
 A `*Repository` loads and saves **aggregates** — never rows, streams, events or
-projection payloads. If the use case folds events, maps rows or builds what gets stored, the
-storage has leaked into the write side. This holds
-with or without event sourcing. The rules and the smells are in `claude-flow:aggregates`;
-the refactoring is the *Storage-shaped write port* catalog entry.
+projection payloads. If the use case handles anything about how the aggregate is stored,
+the storage has leaked into the write side. This holds with or without event sourcing. The
+rules and the smells are in `claude-flow:aggregates`; the refactoring is the
+*Storage-shaped write port* catalog entry.
 
 ### 12. Projections are read paths, not part of the decision
 
