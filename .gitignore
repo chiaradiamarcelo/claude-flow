@@ -21,6 +21,11 @@
 !hooks/hooks.json
 !hooks/on-enter-worktree.sh
 !hooks/worktree-warming.md
+!hooks/intent-viewer.sh
+!hooks/intent-viewer.test.sh
+!hooks/intent-viewer/
+!hooks/intent-viewer/mirror.md
+!hooks/intent-viewer/viewer.html
 
 # Worktree dep-warming worker (global default)
 !warm-deps.sh

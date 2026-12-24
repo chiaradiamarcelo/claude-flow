@@ -304,8 +304,9 @@ Available templates:
 | **Plugin** | |
 | [.claude-plugin/plugin.json](.claude-plugin/plugin.json) | The plugin manifest |
 | [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) | Makes this repo its own single-plugin marketplace |
-| [hooks/hooks.json](hooks/hooks.json) | Registers the worktree-warming hook through `${CLAUDE_PLUGIN_ROOT}` |
+| [hooks/hooks.json](hooks/hooks.json) | Registers the worktree-warming and intent-viewer hooks through `${CLAUDE_PLUGIN_ROOT}` |
 | [hooks/on-enter-worktree.sh](hooks/on-enter-worktree.sh) | `PostToolUse` on `EnterWorktree` — launches the warm script detached; see [hooks/worktree-warming.md](hooks/worktree-warming.md) |
+| [hooks/intent-viewer.sh](hooks/intent-viewer.sh) | When `/intent-and-goal` starts (typed, or launched by Claude as a skill), prints a link to a live HTML page and tells the session to mirror the intent, open questions, scenarios and decisions into it as they change. The page and its state live in `~/.claude/intent-viewer/` (override with `INTENT_VIEWER_DIR`); the command itself is unchanged. Tested by `hooks/intent-viewer.test.sh` |
 | [warm-deps.sh](warm-deps.sh) | Default warm script — auto-detects the ecosystem; a repo's own `.claude/warm-deps.sh` overrides it |
 | [scripts/check-reviewers.sh](scripts/check-reviewers.sh) | Asserts the bundled-reviewer table in `/run-reviewers` matches the agents' frontmatter, both directions. Run after touching a reviewer |
 | **Templates** (personal config, not shipped by the plugin — copy into `~/.claude/`) | |

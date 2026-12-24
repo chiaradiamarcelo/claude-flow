@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Intent & goal</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6e6e73; --line:#e3e3e8; --bg:#fafafb; --card:#fff;
+          --accent:#3b5bdb; --ok:#2b8a3e; --warn:#e8590c; --bad:#c92a2a; --soft:#f1f3f5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:2; background:#fff; border-bottom:1px solid var(--line); padding:.8rem 1.5rem; }
+  header h1 { margin:0; font-size:1.2rem; } header .meta { color:var(--muted); font-size:.85rem; }
+  .steps { display:flex; gap:.35rem; margin-top:.6rem; flex-wrap:wrap; align-items:center; }
+  .steps .arrow { width:22px; height:10px; color:#adb5bd; flex:none; }
+  .step { padding:.2rem .7rem; border-radius:99px; background:var(--soft); color:var(--muted); font-size:.8rem; }
+  .step.done { background:#e6f4ea; color:var(--ok); } .step.now { background:var(--accent); color:#fff; font-weight:600; }
+  a.step { text-decoration:none; cursor:pointer; } a.step:hover { outline:2px solid var(--accent); outline-offset:1px; }
+  .bar { display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap; }
+  .jump { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
+  .jump a { font-size:.8rem; color:var(--muted); text-decoration:none; padding:.2rem .5rem; border-radius:6px; }
+  .jump a:hover { background:var(--soft); color:var(--ink); }
+  .jump a.oq { font-size:.9rem; font-weight:700; padding:.35rem .8rem; border-radius:8px; color:#fff; background:var(--warn); }
+  .jump a.oq.clear { background:var(--ok); }
+  .jump a.oq kbd { font:inherit; font-size:.7rem; opacity:.8; border:1px solid rgba(255,255,255,.6); border-radius:3px; padding:0 .25rem; margin-left:.35rem; }
+  section { scroll-margin-top: 7.5rem; }
+  section.flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { box-shadow:0 0 0 4px var(--accent); } to { box-shadow:0 0 0 0 transparent; } }
+  main { max-width:1200px; margin:0 auto; padding:1.2rem 1.5rem 4rem; display:grid; grid-template-columns: 2fr 1fr; gap:1.2rem; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:1rem 1.2rem; }
+  section h2 { margin:0 0 .7rem; font-size:1rem; display:flex; gap:.5rem; align-items:center; }
+  .count { background:var(--soft); color:var(--muted); border-radius:99px; padding:0 .5rem; font-size:.75rem; font-weight:500; }
+  .full { grid-column: 1 / -1; }
+  .muted { color:var(--muted); } .empty { color:var(--muted); font-style:italic; }
+  .badge { display:inline-block; font-size:.72rem; padding:.05rem .45rem; border-radius:4px; font-weight:600; text-transform:uppercase; letter-spacing:.02em; }
+  .b-proposed { background:#fff4e6; color:var(--warn); } .b-approved { background:#e6f4ea; color:var(--ok); }
+  .b-dropped { background:var(--soft); color:var(--muted); text-decoration:line-through; }
+  .b-open { background:#fff4e6; color:var(--warn); } .b-answered { background:#e6f4ea; color:var(--ok); }
+  .b-high { background:#e6f4ea; color:var(--ok); } .b-medium { background:#fff4e6; color:var(--warn); } .b-low { background:#ffe3e3; color:var(--bad); }
+  .k-happy { border-left:4px solid var(--ok); } .k-empty { border-left:4px solid #868e96; }
+  .k-edge { border-left:4px solid var(--warn); } .k-error { border-left:4px solid var(--bad); }
+  .intent dt { font-weight:600; margin-top:.5rem; } .intent dd { margin:0; } .intent ul { margin:.2rem 0; padding-left:1.2rem; }
+  .q { padding:.5rem 0; border-top:1px solid var(--line); } .q:first-of-type { border-top:0; }
+  .q .why { font-size:.85rem; color:var(--muted); } .q .ans { font-size:.9rem; margin-top:.2rem; }
+  .scen-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap:1rem; }
+  .scen { border:1px solid var(--line); border-radius:8px; padding:.7rem .8rem; background:#fff; }
+  .scen.dropped { opacity:.5; }
+  .scen h3 { margin:0 0 .5rem; font-size:1.05rem; } .scen .id { color:var(--muted); font-weight:500; margin-right:.3rem; }
+  pre.g { margin:0; white-space:pre-wrap; font:15px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--soft); padding:.7rem .8rem; border-radius:6px; }
+  .kw { color:var(--accent); font-weight:700; font-size:1.08em; }
+  .kw-s { color:var(--accent); font-weight:800; font-size:1.18em; }
+  table { border-collapse:collapse; width:100%; font-size:.85rem; }
+  th, td { border:1px solid var(--line); padding:.3rem .45rem; text-align:center; }
+  th { background:var(--soft); font-weight:600; } td.rule { text-align:left; } tr.uncovered td.rule { color:var(--bad); font-weight:600; }
+  td.hit { background:#e6f4ea; color:var(--ok); font-weight:700; }
+  .dec { border:1px solid var(--line); border-radius:8px; padding:.8rem; margin-bottom:.8rem; }
+  .dec-head { display:flex; justify-content:space-between; gap:1rem; align-items:baseline; }
+  .dec-head h3 { margin:0; font-size:.95rem; }
+  .opts { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:.5rem; margin:.6rem 0; }
+  .opt { border:1px dashed var(--line); border-radius:6px; padding:.4rem .6rem; font-size:.88rem; }
+  .opt.chosen { border:2px solid var(--accent); background:#edf2ff; }
+  .gc { display:grid; grid-template-columns: 1fr 1fr; gap:.6rem; font-size:.88rem; }
+  .gc div { padding:.4rem .6rem; border-radius:6px; } .gains { background:#e6f4ea; } .costs { background:#fff4e6; }
+  .chips span { display:inline-block; background:var(--soft); border-radius:4px; padding:0 .4rem; margin:.15rem .2rem 0 0; font-size:.78rem; }
+  .log li { font-size:.85rem; margin-bottom:.25rem; } .log .t { color:var(--muted); margin-right:.3rem; }
+</style>
+</head>
+<body>
+<header><h1 id="title">Intent & goal</h1><div class="meta" id="meta"></div>
+  <div class="bar"><div class="steps" id="steps"></div><nav class="jump" id="jump"></nav></div></header>
+<main id="main"></main>
+<script>
+function render() {
+const S = window.STATE || {};
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const list = (xs) => (xs && xs.length) ? `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span class="empty">—</span>';
+const badge = (v) => v ? `<span class="badge b-${esc(v)}">${esc(v)}</span>` : '';
+const gherkin = (src) => esc(src)
+  .replace(/^(\s*)(Scenario:?)/gm, '$1<span class="kw-s">$2</span>')
+  .replace(/^(\s*)(Given|When|Then|And|But)\b/gm, '$1<span class="kw">$2</span>');
+const section = (id, title, n, body, cls = '') =>
+  `<section id="${id}" class="${cls}"><h2>${esc(title)}${n === undefined ? '' : `<span class="count">${n}</span>`}</h2>${body}</section>`;
+
+const ARROW = '<svg class="arrow" viewBox="0 0 22 10" aria-hidden="true"><path d="M1 5 H18 M14 1.5 L19.5 5 L14 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PHASES = [['Intent & goal', 'intent'], ['Scenarios', 'scenarios'], ['Decisions & trade-offs', 'decisions'], ['Specification', ''], ['Pipeline', '']];
+document.getElementById('title').textContent = S.feature ? `Intent & goal — ${S.feature}` : 'Intent & goal';
+document.getElementById('meta').textContent = S.updatedAt ? `Updated ${S.updatedAt}` : 'Waiting for the first update…';
+document.getElementById('steps').innerHTML = PHASES.map(([p, target], i) => {
+  const cls = `step ${i + 1 < (S.phase || 1) ? 'done' : i + 1 === (S.phase || 1) ? 'now' : ''}`;
+  return target ? `<a class="${cls}" href="#${target}" data-jump="${target}">${p}</a>` : `<span class="${cls}">${p}</span>`;
+}).join(ARROW);
+
+const I = S.intent || {};
+const intent = `<dl class="intent">
+  <dt>Primary goal</dt><dd>${I.primaryGoal ? esc(I.primaryGoal) : '<span class="empty">not agreed yet</span>'}</dd>
+  <dt>Who</dt><dd>${I.who ? esc(I.who) : '<span class="empty">—</span>'}</dd>
+  <dt>Secondary goals & constraints</dt><dd>${list(I.secondaryGoals)}</dd>
+  <dt>Out of scope</dt><dd>${list(I.outOfScope)}</dd></dl>`;
+
+const qs = S.openQuestions || [];
+const openN = qs.filter((q) => q.status !== 'answered').length;
+const questions = qs.length ? [...qs].sort((a, b) => (a.status === 'answered') - (b.status === 'answered')).map((q) =>
+  `<div class="q">${badge(q.status || 'open')} <strong>${esc(q.question)}</strong>
+   ${q.why ? `<div class="why">${esc(q.why)}</div>` : ''}${q.answer ? `<div class="ans">→ ${esc(q.answer)}</div>` : ''}</div>`).join('')
+  : '<p class="empty">No questions yet.</p>';
+
+const sc = S.scenarios || [];
+const card = (s) =>
+  `<div class="scen k-${esc(s.kind)} ${s.status === 'dropped' ? 'dropped' : ''}">
+     <h3><span class="id">${esc(s.id)}</span>${esc(s.title)}</h3>
+     <div style="margin-bottom:.4rem">${badge(s.status)} <span class="muted" style="font-size:.8rem">${esc(s.kind || '')}</span></div>
+     <pre class="g">${gherkin(s.gherkin)}</pre></div>`;
+const groups = [...new Set(sc.map((s) => s.group || ''))];
+const scenarios = sc.length
+  ? groups.map((g) => `${g ? `<h3 class="muted" style="font-size:.85rem;margin:.8rem 0 .4rem">${esc(g)}</h3>` : ''}
+      <div class="scen-grid">${sc.filter((s) => (s.group || '') === g).map(card).join('')}</div>`).join('')
+  : `<p class="empty">${S.noScenariosReason ? esc(S.noScenariosReason) : 'No scenarios proposed yet.'}</p>`;
+
+const rules = S.rules || [];
+const live = sc.filter((s) => s.status !== 'dropped');
+const covers = (r, s) => (s.rules || []).includes(r.id);
+const uncovered = rules.filter((r) => !live.some((s) => covers(r, s)));
+const matrix = rules.length ? `<table><tr><th style="text-align:left">Rule</th>${live.map((s) => `<th>${esc(s.id.replace('SCENARIO-', ''))}</th>`).join('')}</tr>
+  ${rules.map((r) => `<tr class="${uncovered.includes(r) ? 'uncovered' : ''}"><td class="rule"><strong>${esc(r.id)}</strong> ${esc(r.text)}${uncovered.includes(r) ? ' — <em>no scenario fails if this breaks</em>' : ''}</td>
+  ${live.map((s) => covers(r, s) ? '<td class="hit">✓</td>' : '<td></td>').join('')}</tr>`).join('')}</table>`
+  : '<p class="empty">No business rules yet.</p>';
+
+const ds = S.decisions || [];
+const decisions = ds.length ? ds.map((d) => `<div class="dec">
+  <div class="dec-head"><h3><span class="muted">${esc(d.id)}</span> ${esc(d.decision)}</h3>
+  <div>${badge(d.status)} <span class="badge b-${esc(d.reversibility)}">reversibility: ${esc(d.reversibility || '?')}</span></div></div>
+  <div class="opts">${(d.options || []).map((o) => `<div class="opt ${o.key === d.chosen ? 'chosen' : ''}"><strong>(${esc(o.key)})</strong> ${esc(o.label)}${o.key === d.chosen ? ' <span class="badge b-approved">chosen</span>' : ''}</div>`).join('')}</div>
+  <div class="gc"><div class="gains"><strong>Gains</strong><br>${esc(d.gains)}</div><div class="costs"><strong>Costs / risks</strong><br>${esc(d.costs)}</div></div>
+  <div class="chips" style="margin-top:.5rem">${(d.scenarios || []).map((x) => `<span>${esc(x)}</span>`).join('')}${d.adr ? `<span>ADR: ${esc(d.adr)}</span>` : ''}</div></div>`).join('')
+  : `<p class="empty">${S.noDecisionsReason ? esc(S.noDecisionsReason) : 'No decisions on the table yet.'}</p>`;
+
+const log = (S.log || []).slice(-12).reverse();
+const changes = log.length ? `<ul class="log">${log.map((l) => `<li><span class="t">${esc(l.t)}</span>${esc(l.text)}</li>`).join('')}</ul>` : '<p class="empty">—</p>';
+
+document.getElementById('jump').innerHTML =
+  `<a class="oq ${openN ? '' : 'clear'}" href="#questions" data-jump="questions" title="Jump to open questions (q)">` +
+  `${openN ? `${openN} open question${openN === 1 ? '' : 's'}` : 'Questions: all answered'}<kbd>q</kbd></a>`;
+
+document.getElementById('main').innerHTML =
+  section('intent', 'Intent', undefined, intent) +
+  section('questions', 'Open questions', openN, questions) +
+  section('scenarios', 'Scenarios', live.length, scenarios, 'full') +
+  section('decisions', 'Architectural decisions & trade-offs', ds.length, decisions, 'full') +
+  section('changes', 'Recent changes', undefined, changes, 'full');
+}
+
+const jumpTo = (id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+};
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-jump]');
+  if (!a) return;
+  e.preventDefault();
+  jumpTo(a.dataset.jump);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'q' && !e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea/i.test(e.target.tagName)) jumpTo('questions');
+});
+
+let lastState = '';
+const poll = () => {
+  const tag = document.createElement('script');
+  tag.src = `state.js?t=${Date.now()}`;
+  tag.onload = () => {
+    tag.remove();
+    const next = JSON.stringify(window.STATE || {});
+    if (next !== lastState) { lastState = next; render(); }
+  };
+  tag.onerror = () => tag.remove();
+  document.head.appendChild(tag);
+};
+poll();
+setInterval(poll, 3000);
+</script>
+</body>
+</html>
