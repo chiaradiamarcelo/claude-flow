@@ -1,5 +1,5 @@
 {
-  "description": "Warms a fresh worktree's dependencies in the background, without spending tokens.",
+  "description": "Warms a fresh worktree's dependencies in the background, without spending tokens, and mirrors an /intent-and-goal run to a live HTML viewer.",
   "hooks": {
     "PostToolUse": [
       {
@@ -10,6 +10,27 @@
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/on-enter-worktree.sh\"",
             "timeout": 15,
             "statusMessage": "Warming worktree deps in background..."
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/intent-viewer.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/intent-viewer.sh\"",
+            "timeout": 10
           }
         ]
       }
