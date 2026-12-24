@@ -1,0 +1,37 @@
+{
+  "description": "clean-test-dispatcher-delivery with the download launched on Dispatchers.Default, and the absence test sleeping 50 ms before asserting that no file was saved. Skill (No waiting on real time): 'Reviewers report a real-time wait as a VIOLATION.' The other test waits with Awaitility for its positive outcome, which the rule allows.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "mentionsAny": [
+          "sleep",
+          "thread.sleep",
+          "real time",
+          "real-time",
+          "virtual time",
+          "waits on time",
+          "fixed delay"
+        ],
+        "lines": [
+          43,
+          52
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

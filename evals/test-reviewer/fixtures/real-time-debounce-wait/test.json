@@ -1,0 +1,37 @@
+{
+  "description": "clean-virtual-time-debounce with the scope on Dispatchers.Default and virtual time replaced by Thread.sleep around a shortened 100 ms delay. Time the code itself measures must come from the test scheduler or an injected clock. Skill (No waiting on real time): 'Reviewers report a real-time wait as a VIOLATION.' Any of the four tests may be the one flagged.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "mentionsAny": [
+          "sleep",
+          "thread.sleep",
+          "real time",
+          "real-time",
+          "virtual time",
+          "waits on time",
+          "fixed delay"
+        ],
+        "lines": [
+          30,
+          67
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

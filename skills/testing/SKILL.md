@@ -118,6 +118,31 @@ fun `maps every festival type to its label resource`() {
 
 The `getValue(type)` throws if the map is missing a variant; iterating `entries` catches variants added after the test was written. Together they make coverage total and mechanical.
 
+## No waiting on real time
+
+A test never sleeps. No `Thread.sleep`, no `delay(n)` on a real dispatcher, no `TimeUnit.SECONDS.sleep` to let something settle, and no assertion that holds only because some milliseconds went by. Time is not deterministic, so a test that waits on it isn't either. Make the moment observable instead:
+
+- **Coroutines run on the test dispatcher.** Inject the `CoroutineScope` or `CoroutineDispatcher` the code launches on, pass the `runTest` scheduler in the test, and drive it with `runCurrent()` / `advanceUntilIdle()`. The scheduler is the signal: when it is idle, the work is done.
+
+  ```kotlin
+  // Avoid: a guess
+  api.releaseHeldExport(REPORT_CONTENT)
+  Thread.sleep(50)
+  assertThat(files.savedFiles()).isEmpty()
+
+  // Prefer: the late answer is delivered and every coroutine it woke has run
+  api.releaseHeldExport(REPORT_CONTENT)
+  runCurrent()
+  assertThat(files.savedFiles()).isEmpty()
+  ```
+
+- **On real threads, the fake signals when it has done its part.** When the work runs on an executor or a blocking client, the fake that holds back an answer completes a `CompletableFuture` or counts down a latch once the answer has *reached the caller*, not once the test let go of it. Await that, then assert. A timeout on that await is a safety net against a hang, never the wait itself.
+- **Wait for an outcome, never for time.** Await the state that proves the work finished (an idle scheduler, a fake's recorded call, Awaitility's `untilAsserted` on the positive result), and put any absence assertion right after that positive anchor.
+- **Time the code itself measures comes from a seam.** A debounce, a retry backoff or a deadline the code enforces reads an injected `Clock`, a `Duration` parameter or the coroutine `delay` on the test scheduler, and the test advances virtual time by exactly that interval (`advanceTimeBy(...)` then `runCurrent()`). Virtual time does not help when the wait is for I/O such as a network answer, a database or a stream. There the fake has to signal.
+- **No signal means a missing seam.** Add the signal to the fake or the test fixture, not to production code (see "Do not add production API surface that only tests consume").
+
+A test that can only be written with a sleep is a design finding, not a finished test. Reviewers report a real-time wait as a VIOLATION.
+
 ## One behavior per test
 
 Each test verifies one behavior. If a test name needs "and", split it. A test name should describe a single observable behavior; multiple assertion calls (e.g., `assertThat(...)`, `expect(...)`) that each prove a different behavior — not different facets of the same outcome — is the same smell.
@@ -512,7 +537,7 @@ When designing 4xx tests, distinguish source of failure:
 
 ## Async/reactive tests
 
-- Use deterministic waiting and assertion style (no sleeps).
+- Use deterministic waiting and assertion style — no sleeps (see "No waiting on real time").
 - Ensure async tests assert outcomes, not intermediate incidental timing.
 
 ## Test file size & grouping

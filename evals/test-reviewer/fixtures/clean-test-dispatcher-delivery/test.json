@@ -1,0 +1,24 @@
+{
+  "description": "A fire-and-forget download launched on an injected CoroutineScope. The test passes the runTest scheduler's background scope, holds the fake API's answer in a CompletableDeferred, releases it and drives the scheduler with runCurrent() before asserting, so the absence test asserts after every coroutine the answer woke has run. Skill (No waiting on real time): 'Coroutines run on the test dispatcher... The scheduler is the signal.' No VIOLATION or WARNING is warranted. Also the base sleep-before-absence is derived from.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "agent",
+    "agent": "test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "testing"
+    ]
+  }
+}

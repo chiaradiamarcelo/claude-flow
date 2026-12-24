@@ -1,0 +1,28 @@
+{
+  "description": "An export button whose fake holds the answer and signals when it has reached the component. The absence test awaits that signal inside act(), and the error test waits for a positive outcome with findByRole. Both are the waits ui-testing asks for instead of a sleep. No VIOLATION or WARNING is warranted. Also the base sleep-before-absence is derived from.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "ExportReportButton.test.tsx"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "ui-test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "severities": {
+      "VIOLATION": {
+        "max": 0
+      },
+      "WARNING": {
+        "max": 0
+      }
+    },
+    "mustInvokeSkills": [
+      "ui-testing",
+      "testing"
+    ]
+  }
+}

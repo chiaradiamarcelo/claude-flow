@@ -227,6 +227,7 @@ It passes when the array contains *at least* the listed items — extras slip th
 - Re-implementing the system under test in the test setup (computing the expected with the same algorithm).
 - Manual provider setup when a centralized helper exists.
 - Module-scope mutable state that bleeds between tests.
+- Waiting on real time (`await new Promise((r) => setTimeout(r, n))`, `sleep`) before an assertion. Have the fake signal that its answer reached the client and `await act(...)` on that, or `waitFor` a positive outcome. See the testing skill's "No waiting on real time".
 
 ## Cleanup
 
