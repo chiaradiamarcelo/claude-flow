@@ -1,0 +1,41 @@
+{
+  "description": "clean-export-signals-delivery where the fake no longer signals and the absence test sleeps 50 ms before asserting that no file was saved. ui-testing forbids waiting on real time before an assertion, and the testing skill makes it a VIOLATION.",
+  "given": {
+    "files": "input/",
+    "review": [
+      "ExportReportButton.test.tsx"
+    ]
+  },
+  "when": {
+    "do": "agent",
+    "agent": "ui-test-reviewer"
+  },
+  "then": {
+    "grader": "verdict",
+    "expectedStatus": "FAIL",
+    "mustFind": [
+      {
+        "severity": [
+          "VIOLATION"
+        ],
+        "mentionsAny": [
+          "sleep",
+          "settimeout",
+          "real time",
+          "real-time",
+          "fake timer",
+          "waits on time",
+          "fixed delay"
+        ],
+        "lines": [
+          30,
+          42
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "ui-testing",
+      "testing"
+    ]
+  }
+}

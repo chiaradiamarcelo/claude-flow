@@ -108,7 +108,7 @@ class FestivalsViewModelTest {
 Wrap any coroutine-driving test body in `runTest { … }`. Never launch coroutines from a plain test body without a `TestScope` — you'll get flaky results because uncompleted work escapes the test's lifetime.
 
 - `advanceTimeBy(ms)` / `advanceUntilIdle()` inside `runTest` deterministically move virtual time forward.
-- Never `Thread.sleep` in a coroutine test. Ever.
+- Never `Thread.sleep` in a coroutine test. Ever. The general rule, and what to do instead, is `claude-flow:testing`'s "No waiting on real time".
 
 ### Avoid `viewModel.uiState.first { … condition … }` as a substitute for a proper wait
 
