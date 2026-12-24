@@ -47,6 +47,24 @@ A fixture is **data**. One manifest, `test.json`, expresses the whole test:
   glue layer to rot** (the Cucumber failure mode). A new kind is one handler.
 - **then** — `grader` names the grader; the rest is its tolerant spec.
 
+A `command` fixture with `"headless": true` runs an interactive command with no
+one in the loop. The engine appends a system prompt that has it assume each
+answer as a careful product owner would and record it under **Assumptions**, take
+approvals as given, decline ADRs, skip worktree steps and stop at its main
+artifact. It also limits the tools to Read, Write, Edit, Glob, Grep and Skill, so
+the command cannot start `/run-pipeline`. The `spec` grader (`check_spec.py`)
+grades what an `/intent-and-goal` run wrote:
+- exactly one `docs/specifications/<slug>/specification.md`, nothing else in its
+  folder and nothing outside `docs/`;
+- every template section;
+- a Given, When and Then in each `SCENARIO-NN`;
+- each scenario unchecked in BDD Acceptance Progress;
+- an `AD-` row or a "None" line.
+
+A fixture adds `minScenarios`, `scenariosMust` (`{label, all: [regex]}`, which one
+scenario must match in full) and `mustInvokeSkills` / `mustNotInvokeSkills`, read
+from the Skill hook log.
+
 One engine runs them: **`./evals/evals`** (`run_fixture.py`). `when.do` → a
 handler; `then.grader` → one of the pure `grade_*` functions
 (verdict / plan / build / spec / acceptance / choreography / refusal / routing).
