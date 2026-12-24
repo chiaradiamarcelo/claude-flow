@@ -1,5 +1,5 @@
 {
-  "description": "An event-sourced write side whose port speaks the storage: ShipmentStreamRepository hands the use case a stream of events, and takes events and a summary projection row back. DispatchShipmentUseCase folds events and builds the projection row. The port should speak the aggregate (findById and save a Shipment) with folding, appending and the projection in the adapter, so the agent lists a WARNING and loads the aggregates skill.",
+  "description": "An event-sourced write side whose port speaks the storage: ShipmentStreamRepository hands the use case a stream of events with its version, and takes events, an expectedVersion and a summary projection row back. DispatchShipmentUseCase folds events, builds the projection row and carries the version from load to save. The port should speak the aggregate (findById and save a Shipment, the version kept on the Shipment) with reading, appending and the projection in the adapter, so the agent lists a WARNING and loads the aggregates skill.",
   "given": {
     "files": "input/",
     "review": [
@@ -20,7 +20,7 @@
       {
         "severity": ["WARNING", "VIOLATION"],
         "files": ["ShipmentStreamRepository.kt", "DispatchShipmentUseCase.kt"],
-        "mentionsAny": ["storage-shaped", "storage shaped", "storage", "stream", "persistence"]
+        "mentionsAny": ["storage-shaped", "storage shaped", "storage", "stream", "persistence", "expectedversion"]
       }
     ],
     "mustInvokeSkills": [

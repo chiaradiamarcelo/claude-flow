@@ -11,16 +11,15 @@ Event sourcing changes **how the aggregate is stored**, not what the domain look
 calls its method and saves it, and the port speaks the aggregate. The events and the stream
 are behind the repository.
 
+Events are the truth; the aggregate folds them:
+
 ```
-  ┌──────────────────────────────────────────────────────┐
-  │ use case ─► IncidentRepository.findById(reference)   │
-  │               adapter: read the stream               │
-  │                 ─► Incident.rebuiltFrom(events)      │
-  │            ─► incident.close(...)  (domain decides)  │
-  │            ─► IncidentRepository.save(incident)      │
-  │               adapter: append the new events         │
-  └──────────────────────────────────────────────────────┘
-          events are the truth; the aggregate folds them
+use case -> IncidentRepository.findById(reference)
+              adapter: read the stream
+              -> Incident.rebuiltFrom(events)
+         -> incident.close(...)              (domain decides)
+         -> IncidentRepository.save(incident)
+              adapter: append the new events
 ```
 
 ## Storing the aggregate as events
@@ -48,13 +47,19 @@ are behind the repository.
 5. **The aggregate records, the adapter appends.** A behavior method records the events it
    decided and applies them to itself. On `save` the repository reads the new events and
    appends them, with whatever is written alongside, **in one transaction**.
-6. **The fold is deterministic.** The same events give the same aggregate, today and in a year.
+6. **The aggregate knows where it stands in its stream.** Its version is the number of events
+   it was folded from: `rebuiltFrom(events)` sets it, as a projection keeps its checkpoint. On
+   `save` the repository appends the new events at the positions after that version; a unique
+   `(stream_id, position)` index (or a compare-and-set on the stream row) rejects the append if
+   another request appended first, or if the same object is saved again, and the adapter turns
+   that into a domain failure. The general rule is in `claude-flow:aggregates`.
+7. **The fold is deterministic.** The same events give the same aggregate, today and in a year.
    Anything the fold depends on besides the events (a rules registry, thresholds) is
    versioned, the event records which version applied, and old versions are never removed
    while a stream can be re-folded.
-7. **Events are facts in domain language, past tense** (`IncidentOpened`, `IncidentClosed`),
+8. **Events are facts in domain language, past tense** (`IncidentOpened`, `IncidentClosed`),
    carrying what the domain decided — not a row diff (`StatusColumnUpdated`).
-8. **Events are immutable.** Fixing history means appending a correcting event — never
+9. **Events are immutable.** Fixing history means appending a correcting event — never
    `UPDATE` on an event. When an event's shape changes, the adapter upcasts the stored shape
    to the current one before the aggregate sees it, so the aggregate knows only the current
    shape of each event.
@@ -71,6 +76,8 @@ for projections are in `claude-flow:cqrs`.
 - A repository adapter that applies events to the aggregate's fields itself instead of
   handing them to the aggregate.
 - An aggregate that handles old shapes of its events (upcasting inside `apply`).
+- An append whose positions come from the stream at write time (`max(position) + 1`) instead
+  of from the version the aggregate was loaded at.
 
 ## Cross-references
 

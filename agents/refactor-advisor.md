@@ -78,14 +78,15 @@ Apply all design and code conventions from the `claude-flow:clean-architecture` 
 - **The write side speaks aggregates, never storage.** Flag a write-side port whose name or
   signature carries streams, events, rows, snapshots or projection payloads
   (`IncidentStreamRepository`, `append(streamId, events)`, `save(order, row)`), a use case
-  that folds events, maps rows or builds what is stored, and a domain type with storage-only
+  that folds events, maps rows, builds what is stored or carries a version from load to save,
+  a save that does not check the aggregate's loaded version, and a domain type with storage-only
   fields or methods (`dirty`, `toRow()`). Apply the
   *Storage-shaped write port* catalog entry: one `<Aggregate>Repository` that loads and saves
-  aggregates; the fold moves into the aggregate, and reading and appending events and projection
-  refresh move into its adapter.
+  aggregates; the fold moves into the aggregate, and reading and appending events move into its
+  adapter.
   This applies with or without event sourcing.
 - **Projections are read paths.** Flag write-path code that builds a projection row or reads a
-  projection to decide. The adapter refreshes projections; a `*Query` reads them.
+  projection to decide. A `*Query` reads projections.
 
 ### Validation ownership
 - Avoid duplicated validation across layers.
