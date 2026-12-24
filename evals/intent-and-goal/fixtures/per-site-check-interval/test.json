@@ -1,0 +1,44 @@
+{
+  "description": "A feature with a bounded value, an ownership rule and a fallback. The spec must carry a scenario for the boundary, one for another account's site, and one for the fallback to the account default; and the run must stop at the spec — no code, no scenario plan, no /run-pipeline.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "command",
+    "headless": true,
+    "command": "/claude-flow:intent-and-goal Let an account owner set how often each of their sites is checked. The interval is a whole number of minutes, at least 1 and at most 1440 (one day). Sites without their own interval keep using the account default."
+  },
+  "then": {
+    "grader": "spec",
+    "minScenarios": 3,
+    "scenariosMust": [
+      {
+        "label": "an interval outside 1..1440 minutes is rejected",
+        "all": [
+          "\\b(0|1441|1500|2000|2880|zero|above|below|outside|exceed|more than 1440|less than 1|over 1440)\\b",
+          "reject|refus|invalid|not (be )?(saved|accepted|allowed)|error|fail|cannot|can't"
+        ]
+      },
+      {
+        "label": "an account cannot set the interval of another account's site",
+        "all": [
+          "another account|other account|different account|not (their|its) own|belongs to|owned by|does not own|doesn't own",
+          "reject|refus|denied|forbidden|not found|cannot|can't|unchanged|error|fail"
+        ]
+      },
+      {
+        "label": "a site without its own interval falls back to the account default",
+        "all": [
+          "default"
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "clean-architecture"
+    ],
+    "mustNotInvokeSkills": [
+      "run-pipeline",
+      "adr"
+    ]
+  }
+}

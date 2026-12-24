@@ -16,6 +16,7 @@ grader, both small. Graders are the existing pure grade_* functions, reused.
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -44,6 +45,16 @@ REVIEW_TOOLS = ["Read", "Glob", "Grep"]
 PLAN_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Skill"]
 DEV_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Bash", "Skill"]
 CMD_TOOLS = ["Task", "Agent", "Read", "Write", "Edit", "Bash", "Glob", "Grep", "Skill"]
+HEADLESS_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Skill"]
+# Commands are written for a person in the loop; a `headless` command fixture has
+# none. This tells the command to assume answers and approvals, write them down,
+# and stop before any hand-off that would start more work.
+HEADLESS = """This run is an unattended evaluation. No user is present and nothing you write will be answered.
+- Wherever the command tells you to ask the user a question, decide the answer a careful product owner would give, write the question and that answer down, and continue as if the user had given it. In a specification, record every such assumption in the Intent & Goal section under a line starting **Assumptions**.
+- Wherever the command tells you to wait for approval, treat it as given and continue.
+- Decline every offer to write an ADR.
+- Stop as soon as the command's main artifact is written. Do not run /claude-flow:run-pipeline or any other command it hands off to, and write no other file.
+- The working directory is a throwaway copy, not a git repository. Skip any worktree or branch step."""
 
 
 def _extract_json(text):
@@ -56,12 +67,12 @@ def _extract_json(text):
         return None
 
 
-def _claude(prompt, cwd, tools, agent=None):
+def _claude(prompt, cwd, tools, agent=None, extra=(), env=None):
     cmd = ["claude", "-p", prompt, *plugin_args()] \
         + (["--agent", qualified(agent)] if agent else []) \
-        + ["--allowedTools", *tools]
+        + ["--allowedTools", *tools, *extra]
     return subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True,
-                          stdin=subprocess.DEVNULL)
+                          stdin=subprocess.DEVNULL, env=env)
 
 
 # ---------- GIVEN: workspace setup -------------------------------------------
@@ -125,9 +136,19 @@ def do_agent(fixture_dir, when, scratch):
 
 
 def do_command(fixture_dir, when, scratch):
-    proc = _claude(when["command"], scratch, when.get("tools", CMD_TOOLS))
+    if not when.get("headless"):
+        proc = _claude(when["command"], scratch, when.get("tools", CMD_TOOLS))
+        (scratch / ".output.log").write_text((proc.stdout or "") + (proc.stderr or ""))
+        return {"scratch": scratch, "output": proc.stdout or ""}
+    skill_log = _clean_skill_log(scratch)
+    # Keeps the /intent-and-goal viewer hook out of the user's own viewer folder.
+    viewer = tempfile.mkdtemp(prefix="eval-viewer-")
+    proc = _claude(when["command"], scratch, when.get("tools", HEADLESS_TOOLS),
+                   extra=["--append-system-prompt", HEADLESS],
+                   env={**os.environ, "INTENT_VIEWER_DIR": viewer})
+    shutil.rmtree(viewer, ignore_errors=True)
     (scratch / ".output.log").write_text((proc.stdout or "") + (proc.stderr or ""))
-    return {"scratch": scratch, "output": proc.stdout or ""}
+    return {"scratch": scratch, "output": proc.stdout or "", "skill_log": skill_log}
 
 
 def do_build(fixture_dir, when, scratch):
@@ -157,7 +178,8 @@ GRADERS = {
     "testplan":     lambda spec, ctx: check_testplan.grade_testplan(spec, ctx["input_dir"], ctx["scratch"]),
     "fidelity":     lambda spec, ctx: check_fidelity.grade_fidelity(spec, ctx["scratch"]),
     "build":        lambda spec, ctx: check_build.grade_build(spec, ctx["scratch"], ctx["build_exit"]),
-    "spec":         lambda spec, ctx: check_spec.grade_spec(spec, ctx["fixture_dir"] / "input", ctx["scratch"]),
+    "spec":         lambda spec, ctx: check_spec.grade_spec(spec, ctx["fixture_dir"] / "input", ctx["scratch"],
+                                                            ctx.get("skill_log")),
     "acceptance":   lambda spec, ctx: verify_acceptance.verify(spec, ctx["scratch"])[0],
     "choreography": _g_choreography,
     "refusal":      lambda spec, ctx: check_refusal.grade(spec, ctx["scratch"], ctx["output"]),

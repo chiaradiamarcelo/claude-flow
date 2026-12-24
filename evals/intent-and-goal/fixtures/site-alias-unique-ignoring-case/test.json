@@ -1,0 +1,39 @@
+{
+  "description": "The uniqueness rule is the one the command's Phase 2 warns about: a spec that only presupposes 'no alias exists' never enforces it. The spec must carry a scenario where the alias collides with another site's alias in a different case.",
+  "given": {
+    "files": "input/"
+  },
+  "when": {
+    "do": "command",
+    "headless": true,
+    "command": "/claude-flow:intent-and-goal Let an account give each of their sites a short alias used in alerts and the dashboard, such as 'shop'. An alias is unique across all accounts, ignoring case, and an account may change or clear it at any time."
+  },
+  "then": {
+    "grader": "spec",
+    "minScenarios": 3,
+    "scenariosMust": [
+      {
+        "label": "an alias taken by another site in a different letter case is rejected",
+        "all": [
+          "case|uppercase|lowercase|capital|[A-Z]{3,}|\\\"[A-Z][a-z]+\\\"|'[A-Z][a-z]+'",
+          "taken|already|in use|exists|duplicate|unique|collid|conflict",
+          "reject|refus|invalid|not (be )?(saved|accepted|allowed)|error|fail|cannot|can't"
+        ]
+      },
+      {
+        "label": "clearing an alias frees it",
+        "all": [
+          "clear|remov|unset|delet|empty|blank",
+          "alias"
+        ]
+      }
+    ],
+    "mustInvokeSkills": [
+      "clean-architecture"
+    ],
+    "mustNotInvokeSkills": [
+      "run-pipeline",
+      "adr"
+    ]
+  }
+}
